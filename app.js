@@ -33,7 +33,13 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <div class="search"><input id="q" type="search" placeholder="找什麼？例如：螺絲" autocomplete="off" enterkeyhint="search"><button id="mic" class="mic" type="button" aria-label="語音輸入">${MIC}</button></div><div id="recent"></div><div id="results"></div></div></header>
 <main class="band"><div class="wrap"><nav class="crumb" id="crumb"></nav><section id="main"></section><p id="status" class="status"></p></div></main>
 <nav class="fab" id="fab" hidden aria-label="回到上一層或首頁"></nav>
-<input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><div class="bged" id="bged" hidden><div class="bg-box"><div class="bg-head"><b>去背</b><button type="button" data-bg="cancel" aria-label="取消">✕</button></div><div class="bg-stage"><canvas id="bgc"></canvas></div><p class="bg-msg" id="bgmsg"></p><div class="row"><button type="button" class="pri" data-bg="auto">自動去背</button><button type="button" data-bg="tap" id="bgtap">點背景擦掉</button><button type="button" data-bg="undo" aria-label="上一步">↶ 上一步</button></div><label class="tol" id="bgtolw" hidden>相近的顏色一起擦：<input type="range" id="bgtol" min="6" max="90" value="30"></label><div class="row bg-end"><button type="button" data-bg="orig">不去背</button><button type="button" class="pri" data-bg="use">用這張</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><div class="bged" id="bged" hidden><div class="bg-box"><div class="bg-head"><b>去背</b><button type="button" data-bg="cancel" aria-label="取消">✕</button></div>
+<div class="bg-tools"><button type="button" data-tool="keep" class="on">點要留的</button><button type="button" data-tool="drop">點要去掉的</button><button type="button" data-tool="erase">手指擦掉</button><button type="button" data-tool="restore">手指補回</button></div>
+<div class="bg-stage"><canvas id="bgc"></canvas></div><p class="bg-msg" id="bgmsg"></p>
+<label class="tol">邊緣收乾淨<input type="range" id="bgedge" min="0" max="6" value="1"></label>
+<label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
+<div class="row"><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button></div>
+<div class="row bg-end"><button type="button" data-bg="orig">不去背</button><button type="button" class="pri" data-bg="use">用這張</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
 /* ---------- search ---------- */
@@ -318,41 +324,70 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&lastOut.length){e.pre
 function dataToBlob(s){const i=s.indexOf(','),mime=s.slice(5,i).split(';')[0]||'image/jpeg',bin=atob(s.slice(i+1)),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);return new Blob([a],{type:mime})}
 
 /* ---------- background removal ---------- */
-let BG=null,bgLib=null;
+const MPV='1.2.3',MPURL=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}`;
+const MODEL='https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task';
+let BG=null,segP=null,mpLib=null;
+function getSeg(){if(window.__segOverride)return Promise.resolve(window.__segOverride);
+  if(!segP)segP=(async()=>{mpLib=await import(`${MPURL}/vision_bundle.mjs`);const fs=await mpLib.FilesetResolver.forVisionTasks(`${MPURL}/wasm`);
+    return mpLib.InteractiveSegmenter.createFromModelPath(fs,MODEL)})().catch(e=>{segP=null;throw e});
+  return segP}
 function bgEdit(blob){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(blob);
-  img.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,900/Math.max(img.width,img.height)),c=$('#bgc');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-    const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
-    BG={res,orig:blob,g,c,stack:[],tap:false,busy:false};bgMsg('按「自動去背」讓手機自己把背景去掉；背景是單一顏色時，也可以用「點背景擦掉」。');
-    $('#bgtap').classList.remove('on');$('#bgtolw').hidden=true;$('#bged').hidden=false};
+  img.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,640/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*k)),H=Math.max(1,Math.round(img.height*k));
+    const c=$('#bgc');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+    const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
+    BG={res,orig:blob,c,g,src,W,H,px:src.getContext('2d').getImageData(0,0,W,H),ai:null,pos:[],neg:[],brush:new Int8Array(W*H),stack:[],tool:'keep',busy:false,segReady:false};
+    setTool('keep');bgMsg('用手指點一下「要留下的東西」，AI 會幫你把它圈出來。');$('#bged').hidden=false;drawBG();
+    getSeg().then(()=>{if(BG&&!BG.pos.length)bgMsg('AI 準備好了，點一下要留下的東西。')}).catch(()=>{if(BG&&!BG.pos.length)bgMsg('AI 載入失敗（網路不穩？）。可以直接用「手指擦掉」把背景擦掉。')})};
   img.onerror=()=>{URL.revokeObjectURL(u);res(blob)};img.src=u})}
 function bgMsg(t){$('#bgmsg').textContent=t}
 function bgDone(v){const r=BG&&BG.res;BG=null;$('#bged').hidden=true;if(r)r(v)}
-function bgSnap(){BG.stack.push(BG.g.getImageData(0,0,BG.c.width,BG.c.height));if(BG.stack.length>15)BG.stack.shift()}
-function canvasBlob(c){return new Promise(r=>c.toBlob(r,'image/png'))}
-async function bgAuto(){if(BG.busy)return;BG.busy=true;
-  try{bgMsg('第一次使用要下載去背工具（約 40MB），請稍等…');
-    if(!bgLib)bgLib=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
-    const src=await canvasBlob(BG.c);let last=-1;
-    const out=await bgLib.removeBackground(src,{model:'isnet_quint8',output:{format:'image/png'},progress:(key,cur,tot)=>{if(!BG)return;
-      if(String(key).startsWith('fetch')&&tot){const p=Math.round(cur/tot*100);if(p!==last){last=p;bgMsg(`下載去背工具中… ${p}%`)}}else bgMsg('正在去背…')}});
-    if(!BG)return;const im=await createImageBitmap(out);bgSnap();BG.g.clearRect(0,0,BG.c.width,BG.c.height);BG.g.drawImage(im,0,0,BG.c.width,BG.c.height);
-    bgMsg('去好了。有沒去乾淨的地方，可以再用「點背景擦掉」補。')}
-  catch(_){if(BG)bgMsg('自動去背失敗（可能是網路不穩）。可以再按一次，或改用「點背景擦掉」。')}
+function setTool(t){if(!BG)return;BG.tool=t;document.querySelectorAll('.bg-tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#bgbrw').hidden=!(t==='erase'||t==='restore')}
+function snap(){BG.stack.push({pos:BG.pos.slice(),neg:BG.neg.slice(),ai:BG.ai,brush:BG.brush.slice()});if(BG.stack.length>12)BG.stack.shift()}
+function alphaMap(){const{W,H,ai,brush}=BG,N=W*H,e=+$('#bgedge').value;let a=new Float32Array(N);
+  if(ai){for(let i=0;i<N;i++)a[i]=ai[i]>0.5?1:0;
+    for(let k=0;k<e;k++){const b=a.slice();for(let i=0;i<N;i++){if(!b[i])continue;const x=i%W;if((x>0&&!b[i-1])||(x<W-1&&!b[i+1])||(i>=W&&!b[i-W])||(i<N-W&&!b[i+W]))a[i]=0}}
+    const b=a.slice();for(let i=0;i<N;i++){const x=i%W;let s=b[i]*2,n=2;if(x>0){s+=b[i-1];n++}if(x<W-1){s+=b[i+1];n++}if(i>=W){s+=b[i-W];n++}if(i<N-W){s+=b[i+W];n++}a[i]=s/n}}
+  else a.fill(1);
+  for(let i=0;i<N;i++){if(brush[i]<0)a[i]=0;else if(brush[i]>0)a[i]=1}
+  return a}
+function compose(){const{W,H,px}=BG,a=alphaMap(),im=new ImageData(W,H),d=im.data,s=px.data;
+  for(let i=0;i<W*H;i++){const j=i*4;d[j]=s[j];d[j+1]=s[j+1];d[j+2]=s[j+2];d[j+3]=Math.round(a[i]*255)}return im}
+function drawBG(){if(!BG)return;const{g,W,H}=BG;g.clearRect(0,0,W,H);g.putImageData(compose(),0,0);
+  const r=Math.max(4,W/70);[[BG.pos,'#2fbf4a'],[BG.neg,'#e5483b']].forEach(([L,col])=>L.forEach(p=>{g.beginPath();g.arc(p.x*W,p.y*H,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}))}
+async function runSeg(){const seg=await getSeg();const strokes=[...BG.pos.map(p=>({brushMode:1,point:[p],isCompleted:true})),...BG.neg.map(p=>({brushMode:2,point:[p],isCompleted:true}))];
+  if(!BG.pos.length){BG.ai=null;return}
+  seg.setImage(BG.src);const m=seg.segment(strokes);
+  try{let arr,mw=m.width,mh=m.height;if(m.hasFloat32Array&&m.hasFloat32Array())arr=m.getAsFloat32Array();else{const u=m.getAsUint8Array();arr=new Float32Array(u.length);for(let i=0;i<u.length;i++)arr[i]=u[i]>1?u[i]/255:u[i]}
+    const{W,H}=BG,out=new Float32Array(W*H);for(let y=0;y<H;y++){const sy=Math.min(mh-1,Math.floor(y*mh/H));for(let x=0;x<W;x++)out[y*W+x]=arr[sy*mw+Math.min(mw-1,Math.floor(x*mw/W))]}
+    BG.ai=out}finally{if(m.close)m.close()}}
+async function bgTap(x,y){if(BG.busy)return;BG.busy=true;snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();bgMsg('AI 圈選中…');
+  try{await runSeg();if(!BG)return;drawBG();bgMsg(BG.pos.length?'圈好了。多圈到背景就用「點要去掉的」點那裡；邊緣不乾淨就把「邊緣收乾淨」往右拉，或用「手指擦掉」。':'先點一下要留下的東西。')}
+  catch(_){if(BG){const s0=BG.stack.pop();if(s0)Object.assign(BG,s0);drawBG();bgMsg('AI 沒辦法使用（可能網路不穩）。可以再試一次，或改用「手指擦掉」。')}}
   if(BG)BG.busy=false}
-function bgFlood(px,py){const{c,g}=BG,W=c.width,H=c.height,im=g.getImageData(0,0,W,H),d=im.data,i0=(py*W+px)*4;if(d[i0+3]===0)return;
-  bgSnap();const tol=+$('#bgtol').value,r0=d[i0],g0=d[i0+1],b0=d[i0+2],t2=tol*tol*3,seen=new Uint8Array(W*H),st=[py*W+px];seen[py*W+px]=1;let n=0;
-  while(st.length){const p=st.pop(),j=p*4,dr=d[j]-r0,dg=d[j+1]-g0,db=d[j+2]-b0;if(d[j+3]===0||dr*dr+dg*dg+db*db>t2)continue;d[j+3]=0;n++;
-    const x=p%W,y=(p-x)/W;if(x>0&&!seen[p-1]){seen[p-1]=1;st.push(p-1)}if(x<W-1&&!seen[p+1]){seen[p+1]=1;st.push(p+1)}if(y>0&&!seen[p-W]){seen[p-W]=1;st.push(p-W)}if(y<H-1&&!seen[p+W]){seen[p+W]=1;st.push(p+W)}}
-  for(let p=0;p<W*H;p++){if(d[p*4+3]!==255)continue;const x=p%W;if((x>0&&d[(p-1)*4+3]===0)||(x<W-1&&d[(p+1)*4+3]===0)||(p>=W&&d[(p-W)*4+3]===0)||(p<W*H-W&&d[(p+W)*4+3]===0))d[p*4+3]=150}
-  g.putImageData(im,0,0);bgMsg(n?'擦掉了。還有背景就再點一下；擦太多就按「↶ 上一步」。':'這裡已經是透明的了。')}
-$('#bgc').addEventListener('click',e=>{if(!BG||!BG.tap)return;const r=BG.c.getBoundingClientRect();bgFlood(Math.min(BG.c.width-1,Math.floor((e.clientX-r.left)/r.width*BG.c.width)),Math.min(BG.c.height-1,Math.floor((e.clientY-r.top)/r.height*BG.c.height)))});
-$('#bged').addEventListener('click',async e=>{const b=e.target.closest('[data-bg]');if(!b||!BG)return;const k=b.dataset.bg;
+let brushing=false;
+function bgXY(e){const r=BG.c.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]}
+function paint(x,y){const{W,H,brush}=BG,rad=+$('#bgbr').value*W/640,cx=x*W,cy=y*H,v=BG.tool==='erase'?-1:1;
+  for(let yy=Math.max(0,Math.floor(cy-rad));yy<=Math.min(H-1,Math.ceil(cy+rad));yy++)for(let xx=Math.max(0,Math.floor(cx-rad));xx<=Math.min(W-1,Math.ceil(cx+rad));xx++)if((xx-cx)**2+(yy-cy)**2<=rad*rad)brush[yy*W+xx]=v}
+$('#bgc').addEventListener('pointerdown',e=>{if(!BG)return;const[x,y]=bgXY(e);
+  if(BG.tool==='erase'||BG.tool==='restore'){e.preventDefault();brushing=true;try{BG.c.setPointerCapture(e.pointerId)}catch(_){}snap();paint(x,y);drawBG();return}
+  bgTap(x,y)});
+$('#bgc').addEventListener('pointermove',e=>{if(!brushing||!BG)return;const[x,y]=bgXY(e);paint(x,y);drawBG()});
+const endBrush=()=>{if(brushing){brushing=false;bgMsg(BG&&BG.tool==='erase'?'擦掉了。擦太多可以按「↶ 上一步」或用「手指補回」。':'補回來了。')}};
+$('#bgc').addEventListener('pointerup',endBrush);$('#bgc').addEventListener('pointercancel',endBrush);
+$('#bgedge').addEventListener('input',()=>{if(BG)drawBG()});
+function cropOut(){const{W,H}=BG,im=compose(),d=im.data;let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const t=document.createElement('canvas');if(x1<0){t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);return t}
+  const m=Math.round(Math.max(W,H)*0.03);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
+  t.width=x1-x0+1;t.height=y1-y0+1;t.getContext('2d').putImageData(im,-x0,-y0);return t}
+$('#bged').addEventListener('click',e=>{if(!BG)return;const tb=e.target.closest('[data-tool]');if(tb){setTool(tb.dataset.tool);
+    bgMsg({keep:'點一下要留下的東西。',drop:'點一下被多圈到的背景，AI 會把它去掉。',erase:'用手指在要去掉的地方塗一塗。',restore:'用手指把不小心去掉的地方塗回來。'}[tb.dataset.tool]);return}
+  const b=e.target.closest('[data-bg]');if(!b)return;const k=b.dataset.bg;
   if(k==='cancel')return bgDone(null);
   if(k==='orig')return bgDone(BG.orig);
-  if(k==='use'){if(BG.busy)return;const out=BG.stack.length?await canvasBlob(BG.c):BG.orig;return bgDone(out)}
-  if(k==='undo'){const s0=BG.stack.pop();if(s0){BG.g.putImageData(s0,0,0);bgMsg('已回到上一步。')}return}
-  if(k==='tap'){BG.tap=!BG.tap;b.classList.toggle('on',BG.tap);$('#bgtolw').hidden=!BG.tap;bgMsg(BG.tap?'在圖片上點一下背景，相近顏色的地方會被擦掉。':'');return}
-  if(k==='auto')bgAuto()});
+  if(k==='use'){if(BG.busy)return;if(!BG.ai&&!BG.brush.some(v=>v<0))return bgDone(BG.orig);cropOut().toBlob(bl=>bgDone(bl||BG.orig),'image/png');return}
+  if(k==='undo'){const s0=BG.stack.pop();if(s0){Object.assign(BG,s0);drawBG();bgMsg('已回到上一步。')}return}
+  if(k==='reset'){snap();BG.pos=[];BG.neg=[];BG.ai=null;BG.brush=new Int8Array(BG.W*BG.H);drawBG();bgMsg('重來：點一下要留下的東西。')}});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;
