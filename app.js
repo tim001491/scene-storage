@@ -336,8 +336,8 @@ function bgEdit(blob){return new Promise(res=>{const img=new Image(),u=URL.creat
     const c=$('#bgc');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
     const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
     BG={res,orig:blob,c,g,src,W,H,px:src.getContext('2d').getImageData(0,0,W,H),ai:null,pos:[],neg:[],brush:new Int8Array(W*H),stack:[],tool:'keep',busy:false,segReady:false};
-    setTool('keep');bgMsg('用手指點一下「要留下的東西」，AI 會幫你把它圈出來。');$('#bged').hidden=false;drawBG();
-    getSeg().then(()=>{if(BG&&!BG.pos.length)bgMsg('AI 準備好了，點一下要留下的東西。')}).catch(()=>{if(BG&&!BG.pos.length)bgMsg('AI 載入失敗（網路不穩？）。可以直接用「手指擦掉」把背景擦掉。')})};
+    setTool('keep');bgMsg('用手指點一下「要留下的那樣東西」，AI 會把它圈出來，其他的都去掉。照片裡東西很多時，一次只能圈一樣。');$('#bged').hidden=false;drawBG();
+    getSeg().then(()=>{if(BG){BG.segReady=true;if(!BG.pos.length)bgMsg('AI 準備好了，點一下要留下的那樣東西。')}}).catch(()=>{if(BG&&!BG.pos.length)bgMsg('AI 載入失敗（網路不穩？）。可以直接用「手指擦掉」把背景擦掉。')})};
   img.onerror=()=>{URL.revokeObjectURL(u);res(blob)};img.src=u})}
 function bgMsg(t){$('#bgmsg').textContent=t}
 function bgDone(v){const r=BG&&BG.res;BG=null;$('#bged').hidden=true;if(r)r(v)}
@@ -360,8 +360,10 @@ async function runSeg(){const seg=await getSeg();const strokes=[...BG.pos.map(p=
   try{let arr,mw=m.width,mh=m.height;if(m.hasFloat32Array&&m.hasFloat32Array())arr=m.getAsFloat32Array();else{const u=m.getAsUint8Array();arr=new Float32Array(u.length);for(let i=0;i<u.length;i++)arr[i]=u[i]>1?u[i]/255:u[i]}
     const{W,H}=BG,out=new Float32Array(W*H);for(let y=0;y<H;y++){const sy=Math.min(mh-1,Math.floor(y*mh/H));for(let x=0;x<W;x++)out[y*W+x]=arr[sy*mw+Math.min(mw-1,Math.floor(x*mw/W))]}
     BG.ai=out}finally{if(m.close)m.close()}}
-async function bgTap(x,y){if(BG.busy)return;BG.busy=true;snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();bgMsg('AI 圈選中…');
-  try{await runSeg();if(!BG)return;drawBG();bgMsg(BG.pos.length?'圈好了。多圈到背景就用「點要去掉的」點那裡；邊緣不乾淨就把「邊緣收乾淨」往右拉，或用「手指擦掉」。':'先點一下要留下的東西。')}
+async function bgTap(x,y){if(BG.busy)return;
+  if(BG.tool==='drop'&&!BG.pos.length){setTool('keep');bgMsg('要先用「點要留的」，點一下你想留下的那樣東西（例如藥罐），會出現綠點。紅點是之後用來去掉多圈到的地方。');return}
+  BG.busy=true;snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();bgMsg(BG.segReady?'AI 圈選中…':'AI 準備中（第一次要下載幾 MB，請稍等）…');
+  try{await runSeg();if(!BG)return;BG.segReady=true;drawBG();bgMsg(BG.pos.length?'圈好了（綠點＝要留的）。圈到太多就切到「點要去掉的」點那裡（紅點）；邊緣不乾淨就拉「邊緣收乾淨」，或用「手指擦掉」。':'先用「點要留的」點一下要留下的東西。')}
   catch(_){if(BG){const s0=BG.stack.pop();if(s0)Object.assign(BG,s0);drawBG();bgMsg('AI 沒辦法使用（可能網路不穩）。可以再試一次，或改用「手指擦掉」。')}}
   if(BG)BG.busy=false}
 let brushing=false;

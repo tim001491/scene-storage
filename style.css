@@ -174,3 +174,8 @@ body.has-fab main{padding-bottom:96px}
 .bg-tools button{padding:0 4px;font-size:14px;min-height:44px}
 .bg-tools button.on{background:var(--hl);color:#22221f;border-color:var(--hl);font-weight:700}
 .bg-stage canvas{touch-action:none}
+
+/* keep buttons clear of the "Powered by Netlify" badge in the bottom-right corner */
+.bg-box,.sh-box{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.fab{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+body.has-fab main{padding-bottom:170px}
