@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='7';
+const APPV='8';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -226,7 +226,7 @@ function renderPanels(){
 }
 function renderFab(){const f=$('#fab');if(!cur){f.hidden=true;f.innerHTML='';document.body.classList.remove('has-fab');return}
   const p=PAR[cur]&&IDX[PAR[cur]];
-  f.innerHTML=`${p?`<button type="button" class="back" data-act="back" aria-label="回到「${esc(p.name)}」"><span aria-hidden="true">←</span><span class="bn">${esc(p.name)}</span></button>`:''}<button type="button" class="home" data-act="home">${HOME}<span>首頁</span></button>`;
+  f.innerHTML=`<button type="button" class="back" data-act="back" aria-label="回到上一頁"><span aria-hidden="true">←</span><span class="bn">上一頁</span></button><button type="button" class="home" data-act="home">${HOME}<span>首頁</span></button>`;
   f.hidden=false;document.body.classList.add('has-fab')}
 function renderAll(){reindex();renderRecent();renderResults();renderCrumb();cur?renderNode():renderHome();renderFab();setStatus()}
 
@@ -281,6 +281,7 @@ document.addEventListener('click',e=>{
   if(a==='restore'){if(S.scenes.length&&armed!=='restore'){armed='restore';renderHome();return}armed=null;renderHome();$('#rfile').click();return}
   if(a==='install'){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;if(!cur)renderHome()})}return}
   if(a==='home'){cur=null;sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='back'&&sel){sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();const c=$('#crumb');window.scrollTo({top:c?Math.max(0,c.getBoundingClientRect().top+scrollY-8):0,behavior:'smooth'});return}
   if(a==='back'){const from=cur,p=PAR[cur]||null;cur=p;sel=p&&IDX[from]&&IDX[from].r?from:null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();
     const c=$('#crumb');if(c)window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+scrollY-8),behavior:'smooth'});return}
   if(a==='undo'){if(!hist.length)return;S=JSON.parse(hist.pop());reindex();if(cur&&!IDX[cur])cur=null;if(sel&&!IDX[sel])sel=null;if(pend&&!IDX[pend])pend=null;
