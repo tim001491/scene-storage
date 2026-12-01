@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='16';
+const APPV='17';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -176,6 +176,7 @@ function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!p
   const im=pop.querySelector('.pimg');if(im){im.style.display='';im.style.height=''}
   const upS=top-14,dnS=H-bot-14,up=upS>=dnS,space=Math.max(upS,dnS);let h=pop.offsetHeight;
   if(h>space&&im){const nh=im.offsetHeight-(h-space);if(nh>=64)im.style.height=nh+'px';else im.style.display='none';h=pop.offsetHeight}
+  const pw=pop.offsetWidth,cx=(k.r.x+k.r.w/2)/100*W;pop.style.left=Math.max(pw/2+6,Math.min(W-pw/2-6,cx))+'px';
   pop.classList.toggle('up',up);pop.classList.toggle('dn',!up);
   if(up){pop.style.top='';pop.style.bottom=(H-top+10)+'px'}else{pop.style.bottom='';pop.style.top=Math.max(4,Math.min(bot+10,H-h-4))+'px'}}
 function setDrawerDom(id,open){['.cav','.dfront','.pop'].forEach(s=>{const el=q$(s,id);if(el)el.classList.toggle('open',open)});
