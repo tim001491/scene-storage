@@ -328,3 +328,6 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 .fab .home svg{width:16px;height:16px}
 .fab .bn{max-width:6em}
 body.has-fab main{padding-bottom:140px}
+/* floating bar: bottom-left corner, away from the Netlify badge on the right */
+.fab{left:12px;right:auto;transform:none;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+body.has-fab main{padding-bottom:90px}
