@@ -193,7 +193,7 @@ body.has-fab main{padding-bottom:170px}
 .bg-box{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 
 /* move items */
-.pcard .mvb{position:absolute;top:70px;left:8px;min-height:28px;padding:0 9px;font-size:13px;border:0;border-radius:999px;background:rgba(34,34,31,.75);color:#fff}
+.pcard .mvb{position:absolute;top:8px;left:8px;min-height:28px;padding:0 9px;font-size:13px;border:0;border-radius:999px;background:rgba(34,34,31,.75);color:#fff}
 .chip .mvc{min-height:32px;padding:0 8px;font-size:13px}
 .mv-box{max-height:88vh;overflow:auto;gap:8px;text-align:left}
 .mv-h{display:flex;justify-content:space-between;align-items:center}.mv-h button{width:44px;min-height:44px;border:0;background:transparent;font-size:20px}

@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='8';
+const APPV='9';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -191,7 +191,7 @@ function focusName(id){requestAnimationFrame(()=>{const el=document.querySelecto
 /* ---------- panels ---------- */
 function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
-    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt=""><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="bgb" data-act="bgitem" data-n="${id}" data-i="${i}">去背</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
+    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt=""><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
     return `<span class="chip ${on}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
     :'<span class="empty">還沒記東西</span>'}
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
@@ -249,7 +249,7 @@ async function onPicked(e){
   const f=e.target.files&&e.target.files[0];e.target.value='';const tg=photoTarget;photoTarget=null;if(!f||!tg)return;
   note='照片處理中…';setStatus();
   try{let url;const big=tg.pt==='node';
-    {const{b}=await shrink(f,big?1800:1200,0.85);let ob=b;if(!big){note='';setStatus();ob=await bgEdit(b);if(!ob)return}url=await putPhoto(ob)}
+    {const{b}=await shrink(f,big?1800:1200,0.85);let ob=b;url=await putPhoto(ob)}
     if(!okUrl(url))throw new Error('url');reindex();const n=IDX[tg.n];if(!n)return;let fk=null;note='';
     if(tg.pt==='node')mut(()=>{n.photo=url});
     else if(tg.pt==='newitem'){mut(()=>{n.items.push({name:tg.name,photo:url})});fk=n.items.length-1;if(tg.form)tg.form.querySelector('input').value=''}
