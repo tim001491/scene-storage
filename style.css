@@ -156,3 +156,16 @@ body.has-fab main{padding-bottom:96px}
 .sh-box button{min-height:52px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
 .sh-box svg{width:22px;height:22px}
 .top{padding-top:max(clamp(18px,4vw,44px),env(safe-area-inset-top,0px))}
+
+.bged{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.bged[hidden]{display:none}
+.bg-box{width:min(100%,520px);max-height:100%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.bg-head{display:flex;justify-content:space-between;align-items:center}.bg-head b{font-size:18px}.bg-head button{width:44px;padding:0;border:0;background:transparent;font-size:20px}
+.bg-stage{margin-top:8px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background-color:#fff;background-image:linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%),linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+.bg-stage canvas{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;touch-action:manipulation}
+.bg-msg{min-height:1.5em;margin:8px 0 0;font-size:14px;color:var(--mute)}
+.tol{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}.tol[hidden]{display:none}.tol input{flex:1}
+.bg-end button{flex:1}
+#bgtap.on{background:var(--hl);color:#22221f;border-color:var(--hl);font-weight:700}
+.pcard img{background-color:#fff;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:14px 14px;background-position:0 0,7px 7px;object-fit:contain}
+.pcard .bgb{position:absolute;top:8px;left:8px;min-height:30px;padding:0 9px;font-size:13px;border:0;border-radius:999px;background:rgba(34,34,31,.75);color:#fff}
