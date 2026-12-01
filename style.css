@@ -205,3 +205,15 @@ body.has-fab main{padding-bottom:170px}
 .mv-dest{display:grid;gap:6px}
 .sh-box .mv-d{justify-content:flex-start;min-height:48px;font-size:16px;text-align:left}
 .mv-d.here{padding:12px;color:var(--mute);font-size:15px}
+
+/* photo viewer */
+.pcard img.zim{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lb-sc{flex:1;min-height:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.lb-sc img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;margin:auto}
+.lb-sc img.big{flex:none;max-width:none;max-height:none;width:250%;height:auto;cursor:zoom-out;align-self:flex-start;margin:auto}
+.lb-cap{margin:0;padding:10px 16px 2px;color:#fff;font-size:18px;font-weight:700;text-align:center}
+.lb-tip{margin:0;padding:0 16px calc(90px + env(safe-area-inset-bottom,0px));color:#bbb;font-size:13px;text-align:center}
+.lb-x{position:absolute;top:12px;right:12px;width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+body.lbopen .fab{display:none}

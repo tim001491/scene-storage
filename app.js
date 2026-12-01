@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='10';
+const APPV='11';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -40,6 +40,7 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <label class="tol">邊緣收乾淨<input type="range" id="bgedge" min="0" max="6" value="1"></label>
 <label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
 <div class="bg-acts"><button type="button" class="auto" data-bg="auto">✨ 自動去背</button><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button><button type="button" data-bg="orig">不去背</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
+<div class="lb" id="lb" hidden><div class="lb-sc" id="lbsc"><img id="lbimg" alt=""></div><p class="lb-cap" id="lbcap"></p><p class="lb-tip">點照片放大／縮小，放大後可以滑動看</p><button type="button" class="lb-x" id="lbx" aria-label="關閉">✕</button></div>
 <div class="sheet" id="mvsheet" hidden><div class="sh-box mv-box" id="mvbox"></div></div>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
@@ -191,7 +192,7 @@ function focusName(id){requestAnimationFrame(()=>{const el=document.querySelecto
 /* ---------- panels ---------- */
 function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
-    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt=""><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
+    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt="${esc(name)}" class="zim" data-cap="${esc(name)}"><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
     return `<span class="chip ${on}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
     :'<span class="empty">還沒記東西</span>'}
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
@@ -471,6 +472,15 @@ $('#mvsheet').addEventListener('click',e=>{if(!MV)return;if(e.target.id==='mvshe
   const from=MV.n,idx=[...MV.sel].sort((x,y)=>x-y),cnt=idx.length,dn=IDX[to].name||'未命名';MV=null;$('#mvsheet').hidden=true;
   mut(()=>{const f=IDX[from],moved=idx.map(i=>f.items[i]);for(let k=idx.length-1;k>=0;k--)f.items.splice(idx[k],1);IDX[to].items.push(...moved)});
   note=`已把 ${cnt} 樣搬到「${dn}」。搬錯可以按「復原」。`;setStatus()});
+
+/* ---------- photo viewer ---------- */
+document.addEventListener('click',e=>{const im=e.target.closest('img.zim');if(!im)return;e.preventDefault();
+  const lb=$('#lb'),li=$('#lbimg');li.src=im.src;li.classList.remove('big');$('#lbcap').textContent=im.dataset.cap||'';lb.hidden=false;document.body.classList.add('lbopen')});
+$('#lbimg').addEventListener('click',e=>{const li=e.currentTarget,sc=$('#lbsc'),r=li.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  li.classList.toggle('big');if(li.classList.contains('big'))requestAnimationFrame(()=>{sc.scrollLeft=li.offsetWidth*fx-sc.clientWidth/2;sc.scrollTop=li.offsetHeight*fy-sc.clientHeight/2})});
+const lbClose=()=>{$('#lb').hidden=true;$('#lbimg').src='';document.body.classList.remove('lbopen')};
+$('#lbx').addEventListener('click',lbClose);
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb'||e.target.id==='lbsc')lbClose()});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;
