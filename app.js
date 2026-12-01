@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='9';
+const APPV='10';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
