@@ -326,7 +326,17 @@ function dataToBlob(s){const i=s.indexOf(','),mime=s.slice(5,i).split(';')[0]||'
 /* ---------- background removal ---------- */
 const MPV='1.2.3',MPURL=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}`;
 const MODEL='https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task';
-let BG=null,segP=null,mpLib=null;
+const LEGMODEL='https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
+let BG=null,segP=null,mpLib=null,legP=null,useLegacy=false;
+function getLegacy(){if(!legP)legP=(async()=>{if(!mpLib)mpLib=await import(`${MPURL}/vision_bundle.mjs`);const fs=await mpLib.FilesetResolver.forVisionTasks(`${MPURL}/wasm`);
+  return mpLib.InteractiveSegmenterLegacy.createFromOptions(fs,{baseOptions:{modelAssetPath:LEGMODEL},outputConfidenceMasks:true,outputCategoryMask:false})})().catch(e=>{legP=null;throw e});return legP}
+function maskToArr(m){let arr;if(m.hasFloat32Array&&m.hasFloat32Array())arr=m.getAsFloat32Array();else{const u=m.getAsUint8Array();arr=new Float32Array(u.length);for(let i=0;i<u.length;i++)arr[i]=u[i]>1?u[i]/255:u[i]}
+  const{W,H}=BG,mw=m.width,mh=m.height,out=new Float32Array(W*H);for(let y=0;y<H;y++){const sy=Math.min(mh-1,Math.floor(y*mh/H));for(let x=0;x<W;x++)out[y*W+x]=arr[sy*mw+Math.min(mw-1,Math.floor(x*mw/W))]}return out}
+async function runLegacy(){const seg=await getLegacy();let out=null;
+  seg.segment(BG.src,BG.pos.length>1?{scribble:BG.pos.map(p=>({x:p.x,y:p.y}))}:{keypoint:{x:BG.pos[0].x,y:BG.pos[0].y}},res=>{const ms=res.confidenceMasks||[];const m=ms[ms.length-1];if(m)out=maskToArr(m)});
+  if(!out)throw new Error('沒有圈選結果');
+  if(BG.neg.length){const{W,H}=BG;BG.neg.forEach(p=>{const cx=Math.floor(p.x*W),cy=Math.floor(p.y*H),r=Math.max(6,W/14);for(let y=Math.max(0,cy-r);y<Math.min(H,cy+r);y++)for(let x=Math.max(0,cx-r);x<Math.min(W,cx+r);x++)if((x-cx)**2+(y-cy)**2<r*r)out[y*W+x]=0})}
+  BG.ai=out}
 function getSeg(){if(window.__segOverride)return Promise.resolve(window.__segOverride);
   if(!segP)segP=(async()=>{mpLib=await import(`${MPURL}/vision_bundle.mjs`);const fs=await mpLib.FilesetResolver.forVisionTasks(`${MPURL}/wasm`);
     return mpLib.InteractiveSegmenter.createFromModelPath(fs,MODEL)})().catch(e=>{segP=null;throw e});
@@ -354,18 +364,21 @@ function compose(){const{W,H,px}=BG,a=alphaMap(),im=new ImageData(W,H),d=im.data
   for(let i=0;i<W*H;i++){const j=i*4;d[j]=s[j];d[j+1]=s[j+1];d[j+2]=s[j+2];d[j+3]=Math.round(a[i]*255)}return im}
 function drawBG(){if(!BG)return;const{g,W,H}=BG;g.clearRect(0,0,W,H);g.putImageData(compose(),0,0);
   const r=Math.max(4,W/70);[[BG.pos,'#2fbf4a'],[BG.neg,'#e5483b']].forEach(([L,col])=>L.forEach(p=>{g.beginPath();g.arc(p.x*W,p.y*H,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}))}
-async function runSeg(){const seg=await getSeg();const strokes=[...BG.pos.map(p=>({brushMode:1,point:[p],isCompleted:true})),...BG.neg.map(p=>({brushMode:2,point:[p],isCompleted:true}))];
+async function runSeg(){if(!BG.pos.length){BG.ai=null;return}
+  if(useLegacy)return runLegacy();
+  try{await runSegV2()}catch(e){useLegacy=true;await runLegacy()}}
+async function runSegV2(){const seg=await getSeg();const strokes=[...BG.pos.map(p=>({brushMode:1,point:[p],isCompleted:true})),...BG.neg.map(p=>({brushMode:2,point:[p],isCompleted:true}))];
   if(!BG.pos.length){BG.ai=null;return}
   seg.setImage(BG.src);const m=seg.segment(strokes);
-  try{let arr,mw=m.width,mh=m.height;if(m.hasFloat32Array&&m.hasFloat32Array())arr=m.getAsFloat32Array();else{const u=m.getAsUint8Array();arr=new Float32Array(u.length);for(let i=0;i<u.length;i++)arr[i]=u[i]>1?u[i]/255:u[i]}
-    const{W,H}=BG,out=new Float32Array(W*H);for(let y=0;y<H;y++){const sy=Math.min(mh-1,Math.floor(y*mh/H));for(let x=0;x<W;x++)out[y*W+x]=arr[sy*mw+Math.min(mw-1,Math.floor(x*mw/W))]}
-    BG.ai=out}finally{if(m.close)m.close()}}
-async function bgTap(x,y){if(BG.busy)return;
+  try{const out=maskToArr(m);let on=0;for(let i=0;i<out.length;i++)if(out[i]>0.5)on++;if(!on)throw new Error('empty');BG.ai=out}finally{if(m.close)m.close()}}
+function bgTap(x,y){
   if(BG.tool==='drop'&&!BG.pos.length){setTool('keep');bgMsg('要先用「點要留的」，點一下你想留下的那樣東西（例如藥罐），會出現綠點。紅點是之後用來去掉多圈到的地方。');return}
-  BG.busy=true;snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();bgMsg(BG.segReady?'AI 圈選中…':'AI 準備中（第一次要下載幾 MB，請稍等）…');
-  try{await runSeg();if(!BG)return;BG.segReady=true;drawBG();bgMsg(BG.pos.length?'圈好了（綠點＝要留的）。圈到太多就切到「點要去掉的」點那裡（紅點）；邊緣不乾淨就拉「邊緣收乾淨」，或用「手指擦掉」。':'先用「點要留的」點一下要留下的東西。')}
-  catch(_){if(BG){const s0=BG.stack.pop();if(s0)Object.assign(BG,s0);drawBG();bgMsg('AI 沒辦法使用（可能網路不穩）。可以再試一次，或改用「手指擦掉」。')}}
-  if(BG)BG.busy=false}
+  snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();requestSeg()}
+async function requestSeg(){if(!BG)return;if(BG.segRunning){BG.segAgain=true;return}BG.segRunning=true;
+  try{do{BG.segAgain=false;bgMsg(BG.segReady?'AI 圈選中…':'AI 下載中（第一次要幾 MB，請稍等），下載好會自動幫你圈…');await runSeg();if(!BG)return;BG.segReady=true;drawBG()}while(BG&&BG.segAgain);
+    if(BG)bgMsg(BG.ai?'圈好了（綠點＝要留的）。圈到太多就切到「點要去掉的」點那裡（紅點）；邊緣不乾淨就拉「邊緣收乾淨」，或用「手指擦掉」。':'先用「點要留的」點一下要留下的東西。')}
+  catch(e){if(BG){BG.ai=null;drawBG();bgMsg('AI 圈不出來（'+String(e&&e.message||e).slice(0,60)+'）。可以換個地方再點一次，或改用「手指擦掉」把背景塗掉。')}}
+  finally{if(BG)BG.segRunning=false}}
 let brushing=false;
 function bgXY(e){const r=BG.c.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]}
 function paint(x,y){const{W,H,brush}=BG,rad=+$('#bgbr').value*W/640,cx=x*W,cy=y*H,v=BG.tool==='erase'?-1:1;
@@ -376,7 +389,7 @@ $('#bgc').addEventListener('pointerdown',e=>{if(!BG)return;const[x,y]=bgXY(e);
 $('#bgc').addEventListener('pointermove',e=>{if(!brushing||!BG)return;const[x,y]=bgXY(e);paint(x,y);drawBG()});
 const endBrush=()=>{if(brushing){brushing=false;bgMsg(BG&&BG.tool==='erase'?'擦掉了。擦太多可以按「↶ 上一步」或用「手指補回」。':'補回來了。')}};
 $('#bgc').addEventListener('pointerup',endBrush);$('#bgc').addEventListener('pointercancel',endBrush);
-$('#bgedge').addEventListener('input',()=>{if(BG)drawBG()});
+$('#bgedge').addEventListener('input',()=>{if(!BG)return;drawBG();if(!BG.ai)bgMsg('「邊緣收乾淨」要先圈出東西才有作用：先用「點要留的」點一下東西。')});
 function cropOut(){const{W,H}=BG,im=compose(),d=im.data;let x0=W,y0=H,x1=-1,y1=-1;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   const t=document.createElement('canvas');if(x1<0){t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);return t}
@@ -387,8 +400,8 @@ $('#bged').addEventListener('click',e=>{if(!BG)return;const tb=e.target.closest(
   const b=e.target.closest('[data-bg]');if(!b)return;const k=b.dataset.bg;
   if(k==='cancel')return bgDone(null);
   if(k==='orig')return bgDone(BG.orig);
-  if(k==='use'){if(BG.busy)return;if(!BG.ai&&!BG.brush.some(v=>v<0))return bgDone(BG.orig);cropOut().toBlob(bl=>bgDone(bl||BG.orig),'image/png');return}
-  if(k==='undo'){const s0=BG.stack.pop();if(s0){Object.assign(BG,s0);drawBG();bgMsg('已回到上一步。')}return}
+  if(k==='use'){if(BG.segRunning)return;if(!BG.ai&&!BG.brush.some(v=>v<0))return bgDone(BG.orig);cropOut().toBlob(bl=>bgDone(bl||BG.orig),'image/png');return}
+  if(k==='undo'){const s0=BG.stack.pop();if(s0){Object.assign(BG,s0);drawBG();bgMsg('已回到上一步。');if(BG.pos.length)requestSeg()}return}
   if(k==='reset'){snap();BG.pos=[];BG.neg=[];BG.ai=null;BG.brush=new Int8Array(BG.W*BG.H);drawBG();bgMsg('重來：點一下要留下的東西。')}});
 
 /* ---------- phone storage ---------- */
