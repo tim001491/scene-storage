@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='13';
+const APPV='14';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -41,6 +41,7 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
 <div class="bg-acts"><button type="button" class="auto" data-bg="auto">✨ 自動去背</button><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button><button type="button" data-bg="orig">不去背</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
 <div class="lb" id="lb" hidden><div class="lb-sc" id="lbsc"><img id="lbimg" alt=""></div><p class="lb-cap" id="lbcap"></p><p class="lb-tip">點照片放大／縮小，放大後可以滑動看</p><button type="button" class="lb-chg" id="lbchg">換一張照片</button><button type="button" class="lb-x" id="lbx" aria-label="關閉">✕</button></div>
+<div class="sheet" id="delsheet" hidden><div class="sh-box"><b id="deltt"></b><p class="del-t" id="deltx"></p><button type="button" class="dangerbig" id="delok">刪除</button><button type="button" id="delno">取消</button></div></div>
 <div class="sheet" id="mvsheet" hidden><div class="sh-box mv-box" id="mvbox"></div></div>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
@@ -83,7 +84,7 @@ const thumb=n=>okUrl(n.photo)?n.photo:null;
 const countAll=n=>n.items.length+n.kids.reduce((a,k)=>a+countAll(k),0);
 const undoBtn=()=>`<button type="button" data-act="undo" ${hist.length?'':'disabled'}>↶ 復原</button>`;
 function renderHome(){const t=terms();
-  $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div><div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span></button>`).join('')}
+  $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div><div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span><em class="lp">長按可刪除</em></button>`).join('')}
   <button type="button" class="scard new" data-act="newscene">＋ 拍一個新地方</button></div>
   <p class="tip">${S.scenes.length?'一個地方拍一張，例如「衣櫃那面牆」「書桌」「床頭櫃」。拍好後在照片上框出每個櫃子、抽屜。':'第一次用？有備份檔的話，按下面「從備份還原」，之前記的東西和照片就會回來。'}</p>
   <div class="panel"><p class="lbl" style="margin-top:0">資料存在這支手機裡，換手機或清除資料前記得先備份。</p><div class="row"><button type="button" data-act="backup">備份到手機</button><button type="button" class="${armed==='restore'?'danger arm':''}" data-act="restore">${armed==='restore'?'再按一次選備份檔（會取代目前資料）':'從備份還原'}</button>${installEvt?'<button type="button" class="pri" data-act="install">安裝到手機桌面</button>':''}</div></div>`}
@@ -489,6 +490,24 @@ document.addEventListener('input',e=>{const inp=e.target.closest('.lfind input')
   if(!ch||!ch.classList.contains('chips'))return;
   ch.querySelectorAll('[data-nm]').forEach(el=>{const ok=!t.length||t.every(w=>norm(el.dataset.nm).includes(w));el.hidden=!ok;el.classList.toggle('lf-on',ok&&t.length>0);if(ok)n++});
   box.querySelector('.lf-n').textContent=t.length?(n?`找到 ${n} 樣`:'這裡沒有'):''});
+
+/* ---------- long-press a place on home to delete it ---------- */
+let lpT=0,lpXY=null,lpEat=false,lpId=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.scard[data-go]');if(!c||!c.dataset.go)return;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);
+  c.classList.add('pressing');lpT=setTimeout(()=>{c.classList.remove('pressing');lpEat=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}askDel(c.dataset.go)},600)});
+const lpStop=()=>{clearTimeout(lpT);document.querySelectorAll('.scard.pressing').forEach(x=>x.classList.remove('pressing'))};
+document.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>12)lpStop()});
+document.addEventListener('pointerup',lpStop);document.addEventListener('pointercancel',lpStop);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.scard'))e.preventDefault()});
+document.addEventListener('click',e=>{if(lpEat){lpEat=false;if(e.target.closest('.scard')){e.preventDefault();e.stopPropagation()}}},true);
+function askDel(id){reindex();const n=IDX[id];if(!n)return;lpId=id;
+  $('#deltt').textContent=`刪除「${n.name||'未命名'}」？`;
+  $('#deltx').textContent=`裡面的 ${n.kids.length} 個位置、${countAll(n)} 樣東西也會一起刪掉。刪錯了可以按「↶ 復原」救回來。`;
+  $('#delsheet').hidden=false}
+$('#delno').addEventListener('click',()=>{lpId=null;$('#delsheet').hidden=true});
+$('#delsheet').addEventListener('click',e=>{if(e.target.id==='delsheet'){lpId=null;$('#delsheet').hidden=true}});
+$('#delok').addEventListener('click',()=>{const id=lpId;lpId=null;$('#delsheet').hidden=true;if(!id)return;const nmx=(IDX[id]&&IDX[id].name)||'';
+  mut(()=>{S.scenes=S.scenes.filter(x=>x.id!==id)});note=`已刪除「${nmx}」。刪錯了可以按「↶ 復原」。`;setStatus()});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;
