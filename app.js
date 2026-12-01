@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='15';
+const APPV='16';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -30,7 +30,46 @@ const q$=(s,id)=>document.querySelector(`${s}[data-id="${CSS.escape(id)}"]`);
 const TSP='電电線线機机絲丝鉗钳帶带膠胶紙纸書书筆笔記记讀读計计鑰钥錢钱證证藥药劑剂發发髮发說说櫃柜屜屉層层褲裤襪袜圍围頭头數数據据遙遥燈灯開开關关備备錘锤釘钉繩绳鎖锁鏈链鍊链錶表鐘钟鏡镜濕湿廁厕衛卫簽签創创貼贴醫医療疗體体溫温熱热風风車车駕驾護护帳帐賬帐账帐單单約约銀银盤盘腦脑鍵键標标顯显網网視视頻频攝摄響响適适轉转換换蓋盖鍋锅鏟铲壺壶葉叶鹽盐醬酱麵面餅饼乾干幹干維维鈣钙魚鱼傘伞襯衬內内墊垫簾帘門门積积圖图運运動动夾夹飾饰項项環环妝妆紅红黃黄藍蓝綠绿長长舊旧籃篮側侧邊边後后裡里裏里條条東东買买賣卖務务費费資资報报雜杂誌志曆历歷历儲储納纳鐵铁銅铜鋁铝鋼钢彈弹齒齿輪轮軸轴們们個个這这麼么沒没還还過过時时間间問问題题學学習习課课試试錄录腳脚臉脸膚肤髒脏淨净潔洁衝冲沖冲臺台檯台颱台隻只係系繫系餘余穀谷鬆松鬥斗闆板範范準准製制幾几鈕钮釦扣鬍胡綁绑紮扎傳传輸输碼码號号寫写畫画壓压縮缩廚厨櫥橱樓楼牆墙籠笼寵宠糧粮飼饲貓猫鳥鸟處处貨货幣币紀纪獎奖盃杯冊册臥卧廳厅陽阳鑽钻鋸锯錐锥鑿凿噴喷燙烫縫缝針针鈔钞補补繃绷濾滤霧雾蟲虫滅灭驅驱蠟蜡燭烛種种澆浇擴扩聲声憶忆裝装聯联當当兒儿寶宝嬰婴戲戏鬧闹鑷镊銼锉鋤锄鏽锈鐮镰紗纱綿绵絨绒緞缎縐绉綢绸織织繡绣鈴铃鍾钟壞坏雙双對对張张塊块閥阀龍龙點点錫锡銹锈彎弯閘闸軟软頂顶滾滚槍枪螢萤';const TS={};for(let i=0;i+1<TSP.length;i+=2)TS[TSP[i]]=TSP[i+1];
 const norm=s=>{let o='';for(const ch of String(s).toLowerCase())o+=TS[ch]||ch;return o};
 
-$('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納</h1><p class="sub">拍下房間的實景，在照片上框出櫃子、抽屜。之後打字或用說的，就會跳到那張照片，抽屜自己拉開給你看。</p>
+/* ---------- 收納鼠 (original mascot, drawn in code) ---------- */
+const MO='#5B3A24',FUR='#F2B266',EAR='#E79E4F',BEL='#FFF4E2',PAW='#F7C995';
+const mEye=(x,y)=>`<circle cx="${x}" cy="${y}" r="5.2" fill="#3B2A20"/><circle cx="${x-1.7}" cy="${y-1.8}" r="1.9" fill="#fff"/>`;
+const mPaw=(x,y,rx=7,ry=6,extra='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${PAW}" stroke="${MO}" stroke-width="2.6" ${extra}/>`;
+const mStar=(x,y,s,d)=>`<path class="spk" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y-s}Q${x+s*.18} ${y-s*.18} ${x+s} ${y}Q${x+s*.18} ${y+s*.18} ${x} ${y+s}Q${x-s*.18} ${y+s*.18} ${x-s} ${y}Q${x-s*.18} ${y-s*.18} ${x} ${y-s}Z" fill="#FFC83D" stroke="${MO}" stroke-width="1.6"/>`;
+function mascot(mood='hi',cls=''){
+  const ears=`<circle cx="36" cy="34" r="13" fill="${EAR}" stroke="${MO}" stroke-width="3"/><circle cx="36" cy="34" r="6.5" fill="#FFB8C4"/><circle cx="84" cy="34" r="13" fill="${EAR}" stroke="${MO}" stroke-width="3"/><circle cx="84" cy="34" r="6.5" fill="#FFB8C4"/>`;
+  const body=`<ellipse cx="60" cy="70" rx="42" ry="38" fill="${FUR}" stroke="${MO}" stroke-width="3.2"/><ellipse cx="60" cy="84" rx="27" ry="21" fill="${BEL}"/><ellipse cx="60" cy="70" rx="15" ry="10" fill="${BEL}"/>`;
+  const feet=mPaw(44,106,9,5)+mPaw(76,106,9,5);
+  const cheeks=`<ellipse cx="33" cy="72" rx="8.5" ry="6" fill="#FF9DB0" opacity=".85"/><ellipse cx="87" cy="72" rx="8.5" ry="6" fill="#FF9DB0" opacity=".85"/>`;
+  const nose=`<ellipse cx="60" cy="66" rx="3.4" ry="2.4" fill="#E8697F"/>`;
+  const smile=`<path d="M54 70Q57 74 60 70Q63 74 66 70" fill="none" stroke="${MO}" stroke-width="2.4" stroke-linecap="round"/>`;
+  const eyes=`<g class="eyes">${mEye(46,58)+mEye(74,58)}</g>`;
+  let vb='0 0 120 120',p='';
+  if(mood==='yay'){
+    p=feet+mPaw(18,50,7,8,'class="armL"')+mPaw(102,50,7,8,'class="armR"')+ears+body+cheeks
+      +`<path d="M40 60Q46 52 52 60M68 60Q74 52 80 60" fill="none" stroke="#3B2A20" stroke-width="3.2" stroke-linecap="round"/>`+nose
+      +`<path d="M53 70Q60 82 67 70Z" fill="#C9475F" stroke="${MO}" stroke-width="2.2" stroke-linejoin="round"/>`
+      +mStar(12,22,8,0)+mStar(106,18,9,.4)+mStar(110,86,6,.8);
+  }else if(mood==='hmm'){
+    p=feet+mPaw(46,88)+ears+body+cheeks+`<g class="eyes"><circle cx="45" cy="57" r="5.2" fill="#3B2A20"/><circle cx="43" cy="55" r="1.9" fill="#fff"/><circle cx="73" cy="57" r="5.2" fill="#3B2A20"/><circle cx="71" cy="55" r="1.9" fill="#fff"/></g>`+nose
+      +`<path d="M55 73Q58 71 61 73Q64 75 66 72" fill="none" stroke="${MO}" stroke-width="2.4" stroke-linecap="round"/>`
+      +mPaw(90,36,7,8,'class="scr"')+`<text class="qm" x="100" y="26" font-size="26" font-weight="700" fill="${MO}" font-family="system-ui,sans-serif">?</text>`;
+  }else if(mood==='oops'){
+    p=feet+ears+body+cheeks+`<circle cx="46" cy="58" r="7.5" fill="#fff" stroke="${MO}" stroke-width="2.2"/><circle cx="46" cy="59" r="3.4" fill="#3B2A20"/><circle cx="74" cy="58" r="7.5" fill="#fff" stroke="${MO}" stroke-width="2.2"/><circle cx="74" cy="59" r="3.4" fill="#3B2A20"/>`+nose
+      +`<ellipse cx="60" cy="74" rx="3.6" ry="4.2" fill="#C9475F" stroke="${MO}" stroke-width="2"/>`+mPaw(26,66,7,7)+mPaw(94,66,7,7)
+      +`<path class="drop" d="M100 24Q108 36 100 40Q92 36 100 24Z" fill="#8FD3FF" stroke="${MO}" stroke-width="2"/>`;
+  }else if(mood==='box'){
+    p=feet+ears+body+cheeks+eyes+nose+smile
+      +`<rect x="36" y="80" width="48" height="28" rx="3" fill="#D9A35F" stroke="${MO}" stroke-width="2.8"/><path d="M36 88H84" stroke="${MO}" stroke-width="2"/><rect x="55" y="80" width="10" height="8" fill="#F5D9A8"/>`
+      +mPaw(36,88,6.5,6)+mPaw(84,88,6.5,6);
+  }else if(mood==='peek'){
+    vb='4 14 112 62';p=ears+body+cheeks+eyes+nose+smile+mPaw(40,72,8,6)+mPaw(80,72,8,6);
+  }else{ // hi
+    p=feet+mPaw(44,88)+`<g class="arm" style="transform-origin:92px 76px">${mPaw(102,54,7,9)}</g>`+ears+body+cheeks+eyes+nose+smile;
+  }
+  return `<span class="masc m-${mood} ${cls}" aria-hidden="true"><svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${p}</svg></span>`}
+const HELLO=['今天要找什麼呢？','東西放哪都記得喔！','說一聲，我幫你找～','收好東西，心情好！'];
+
+$('#app').innerHTML=`<header class="band top"><div class="wrap"><div class="hero"><div class="hero-t"><h1>實景收納</h1><p class="sub">拍下房間的實景，框出櫃子、抽屜。之後打字或用說的，抽屜就會自己拉開給你看。</p></div><div class="hero-m">${mascot('hi','bob')}<span class="bub">${HELLO[Math.floor(Math.random()*HELLO.length)]}</span></div></div>
 <div class="search"><input id="q" type="search" placeholder="找什麼？例如：螺絲" autocomplete="off" enterkeyhint="search"><button id="mic" class="mic" type="button" aria-label="語音輸入">${MIC}</button></div><div id="recent"></div><div id="results"></div></div></header>
 <main class="band"><div class="wrap"><nav class="crumb" id="crumb"></nav><section id="main"></section><p id="status" class="status"></p></div></main>
 <nav class="fab" id="fab" hidden aria-label="回到上一層或首頁"></nav>
@@ -41,7 +80,7 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
 <div class="bg-acts"><button type="button" class="auto" data-bg="auto">✨ 自動去背</button><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button><button type="button" data-bg="orig">不去背</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
 <div class="lb" id="lb" hidden><div class="lb-sc" id="lbsc"><img id="lbimg" alt=""></div><p class="lb-cap" id="lbcap"></p><p class="lb-tip">點照片放大／縮小，放大後可以滑動看</p><button type="button" class="lb-chg" id="lbchg">換一張照片</button><button type="button" class="lb-x" id="lbx" aria-label="關閉">✕</button></div>
-<div class="sheet" id="delsheet" hidden><div class="sh-box"><b id="deltt"></b><p class="del-t" id="deltx"></p><button type="button" class="dangerbig" id="delok">刪除</button><button type="button" id="delno">取消</button></div></div>
+<div class="sheet" id="delsheet" hidden><div class="sh-box"><div class="del-m">${mascot('oops','shake')}</div><b id="deltt"></b><p class="del-t" id="deltx"></p><button type="button" class="dangerbig" id="delok">刪除</button><button type="button" id="delno">取消</button></div></div>
 <div class="sheet" id="mvsheet" hidden><div class="sh-box mv-box" id="mvbox"></div></div>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
@@ -59,7 +98,8 @@ function renderResults(){
   const t=terms(),R=$('#results');lastOut=t.length?search(t):[];if(!t.length){R.innerHTML='';return}
   R.innerHTML=lastOut.length?lastOut.slice(0,30).map((r,k)=>{const ph=r.ph||[...r.path].reverse().map(n=>okUrl(n.photo)?n.photo:null).find(Boolean);
     return `<button class="res" type="button" data-r="${k}">${ph?`<img src="${esc(PU(ph))}" alt="">`:''}<div class="rt"><b>${esc(r.name)}</b><span>${esc(r.path.map(n=>n.name).join(' › '))}</span></div></button>`}).join('')
-    :`<p class="none">沒有找到「${esc($('#q').value.trim())}」。</p>`;
+    :`<div class="none">${mascot('hmm')}<p>咦？找不到「${esc($('#q').value.trim())}」…<br>換個說法試試，簡體繁體都可以喔。</p></div>`;
+  if(lastOut.length)R.insertAdjacentHTML('afterbegin',`<div class="found">${mascot('yay','jump')}<b>找到 ${lastOut.length} 樣！點一下就帶你去～</b></div>`);
 }
 const RK='scene-recent';
 function getRecent(){try{const a=JSON.parse(localStorage.getItem(RK)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x).slice(0,6):[]}catch(_){return[]}}
@@ -84,7 +124,7 @@ const thumb=n=>okUrl(n.photo)?n.photo:null;
 const countAll=n=>n.items.length+n.kids.reduce((a,k)=>a+countAll(k),0);
 const undoBtn=()=>`<button type="button" data-act="undo" ${hist.length?'':'disabled'}>↶ 復原</button>`;
 function renderHome(){const t=terms();
-  $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div><div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span><em class="lp">長按可刪除</em></button>`).join('')}
+  $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div>${S.scenes.length?'':`<div class="welcome">${mascot('box','bob')}<p><b>嗨！我是收納鼠。</b><br>先按「拍一個新地方」，拍下房間或櫃子，我幫你記住東西放哪。</p></div>`}<div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span><em class="lp">長按可刪除</em></button>`).join('')}
   <button type="button" class="scard new" data-act="newscene">＋ 拍一個新地方</button></div>
   <p class="tip">${S.scenes.length?'一個地方拍一張，例如「衣櫃那面牆」「書桌」「床頭櫃」。拍好後在照片上框出每個櫃子、抽屜。':'第一次用？有備份檔的話，按下面「從備份還原」，之前記的東西和照片就會回來。'}</p>
   <div class="panel"><p class="lbl" style="margin-top:0">資料存在這支手機裡，換手機或清除資料前記得先備份。</p><div class="row"><button type="button" data-act="backup">備份到手機</button><button type="button" class="${armed==='restore'?'danger arm':''}" data-act="restore">${armed==='restore'?'再按一次選備份檔（會取代目前資料）':'從備份還原'}</button>${installEvt?'<button type="button" class="pri" data-act="install">安裝到手機桌面</button>':''}</div></div>`}
@@ -128,7 +168,7 @@ function popHTML(k,t){const r=k.r,op=opened.has(k.id),id=esc(k.id),cx=clamp(r.x+
   const its=k.items.map(i=>{const p=phOf(i),on=hit(nm(i),t)?' on':'';return p?`<span class="pi${on}"><i style="background-image:url('${esc(PU(p))}')"></i>${esc(nm(i))}</span>`:`<span class="pt${on}">${esc(nm(i))}</span>`}).join('');
   return `<div class="pop ${op?'open':''} up" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-r.y).toFixed(2)}%">
     ${okUrl(k.photo)?`<button type="button" class="pimg" data-go="${id}" style="background-image:url('${esc(PU(k.photo))}')" aria-label="看「${esc(k.name)}」裡面的照片"></button>`:''}
-    <div class="pb"><b>${esc(k.name)}</b><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
+    <span class="peek">${mascot('peek')}</span><div class="pb"><b>${esc(k.name)}</b><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
     <div class="pa"><button type="button" data-act="poped" data-n="${id}">記東西</button><button type="button" data-go="${id}">進去看 →</button></div></div></div>`}
 function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!ph||!k||!k.r)return;
   const H=ph.clientHeight,W=ph.clientWidth;if(!H||!W)return;
@@ -198,7 +238,7 @@ function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
     if(ph)return `<div class="pcard ${on}" data-nm="${esc(name)}"><img src="${esc(PU(ph))}" alt="${esc(name)}" class="zim" data-cap="${esc(name)}" data-n="${id}" data-i="${i}"><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
     return `<span class="chip ${on}" data-nm="${esc(name)}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
-    :'<span class="empty">還沒記東西</span>'}
+    :`<div class="empty">${mascot('box')}<span>這裡還沒放東西喔，<br>下面可以打字或拍照加進來。</span></div>`}
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
   return `<button type="button" class="kid ${t.length&&subHit(k,t)?'hit':''}" data-sel="${esc(k.id)}">${th?`<img src="${esc(PU(th))}" alt="">`:'<i class="ni"></i>'}<b>${esc(k.name)}</b><em>${k.r?'':(okUrl(n.photo)?'<span class="nf">還沒框</span>・':'')}${countAll(k)} 樣</em></button>`}).join('')}</div>`:''}
