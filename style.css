@@ -232,3 +232,11 @@ body.lbopen .fab{display:none}
 .scard .lp{padding:0 10px 10px;margin-top:-6px;font-style:normal;font-size:12px;color:var(--mute)}
 .del-t{margin:0;font-size:15px;line-height:1.5;text-align:center}
 .sh-box .dangerbig{background:#c0392b;color:#fff;border:0;font-weight:700}
+
+/* fold item list */
+.ihead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.ihead .lbl{margin:0}
+.fold{min-height:40px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}
+.fold .f-o,.ilist.col .fold .f-c{display:none}.ilist.col .fold .f-o{display:inline}
+.ilist.col .fold{background:var(--hl);color:#22221f;border-color:var(--hl)}
+.ilist .ibody{margin-top:8px}.ilist.col .ibody{display:none}

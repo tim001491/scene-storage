@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='14';
+const APPV='15';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -190,6 +190,9 @@ function bindPhoto(){
 }
 function focusName(id){requestAnimationFrame(()=>{const el=document.querySelector(`.rename[data-n="${CSS.escape(id)}"]`);if(el){el.focus();el.select()}})}
 
+let COL=new Set();try{COL=new Set(JSON.parse(localStorage.getItem('scene-fold')||'[]'))}catch(_){}
+const folded=(n,t)=>COL.has(n.id)&&!(t.length&&n.items.some(it=>hit(nm(it),t)));
+const foldHead=(n,t,lbl)=>`<div class="ilist ${folded(n,t)?'col':''}"><div class="ihead"><p class="lbl">${lbl}${n.items.length?`（${n.items.length} 樣）`:''}</p><button type="button" class="fold" data-act="fold" data-n="${esc(n.id)}"><span class="f-c">收起 ▲</span><span class="f-o">展開 ▼</span></button></div>`;
 /* ---------- panels ---------- */
 function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
@@ -208,7 +211,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button>`:''}</div>
-  <p class="lbl">裡面放的東西</p>${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}
+  ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
@@ -216,7 +219,7 @@ function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   ${hasP?`<div class="row"><button type="button" data-act="photo" data-pt="node" data-n="${id}">換照片</button></div>`:''}
   <p class="lbl">這裡的位置</p>${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
   <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div>
-  <p class="lbl">${PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西'}</p>${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}
+  ${foldHead(n,t,PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西')}<div class="ibody">${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}</div></div>
   <div class="row"><button type="button" class="${armed===n.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===n.id?'確定刪除（裡面的也會刪）':(PAR[n.id]?'刪除這個位置':'刪除這個地方')}</button></div></div>`}
 function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
@@ -276,6 +279,7 @@ document.addEventListener('click',e=>{
     mut(()=>{const r=k.r;if(key==='x')r.x=r1(clamp(r.x+d,0,100-r.w));else if(key==='y')r.y=r1(clamp(r.y+d,0,100-r.h));else if(key==='w')r.w=r1(clamp(r.w+d,2,100-r.x));else r.h=r1(clamp(r.h+d,2,100-r.y))});return}
   const a=ds.act;if(!a)return;
   if(a==='moveitem')return openMove(ds.n,+ds.i);
+  if(a==='fold'){const id=ds.n,w=b.closest('.ilist');COL.has(id)?COL.delete(id):COL.add(id);try{localStorage.setItem('scene-fold',JSON.stringify([...COL]))}catch(_){}if(w)w.classList.toggle('col',COL.has(id));return}
   if(a==='mic')return micClick(b,b.closest('form').querySelector('input'),true);
   if(a==='bgitem'){const n=IDX[ds.n],it=n&&n.items[+ds.i];const u=it&&it.photo;if(!u||!u.startsWith('idb:'))return;
     phGet(u.slice(4)).then(b=>b&&bgEdit(b)).then(async nb=>{if(!nb)return;const url=await putPhoto(nb);mut(()=>{it.photo=url})});return}
