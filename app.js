@@ -1,5 +1,6 @@
 {
 const $=s=>document.querySelector(s);
+const APPV='6';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -33,13 +34,12 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <div class="search"><input id="q" type="search" placeholder="找什麼？例如：螺絲" autocomplete="off" enterkeyhint="search"><button id="mic" class="mic" type="button" aria-label="語音輸入">${MIC}</button></div><div id="recent"></div><div id="results"></div></div></header>
 <main class="band"><div class="wrap"><nav class="crumb" id="crumb"></nav><section id="main"></section><p id="status" class="status"></p></div></main>
 <nav class="fab" id="fab" hidden aria-label="回到上一層或首頁"></nav>
-<input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><div class="bged" id="bged" hidden><div class="bg-box"><div class="bg-head"><b>去背</b><button type="button" data-bg="cancel" aria-label="取消">✕</button></div>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden><div class="bged" id="bged" hidden><div class="bg-box"><div class="bg-head"><button type="button" class="x" data-bg="cancel" aria-label="取消">✕</button><b>去背 <small>v${APPV}</small></b><button type="button" class="pri use" data-bg="use">✓ 用這張</button></div>
 <div class="bg-tools"><button type="button" data-tool="keep" class="on">點要留的</button><button type="button" data-tool="drop">點要去掉的</button><button type="button" data-tool="erase">手指擦掉</button><button type="button" data-tool="restore">手指補回</button></div>
-<div class="bg-stage"><canvas id="bgc"></canvas></div><p class="bg-msg" id="bgmsg"></p>
+<div class="bg-stage"><canvas id="bgc"></canvas></div><p class="bg-busy" id="bgbusy" hidden><i class="spin"></i><span></span></p><p class="bg-msg" id="bgmsg"></p>
 <label class="tol">邊緣收乾淨<input type="range" id="bgedge" min="0" max="6" value="1"></label>
 <label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
-<div class="row"><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button></div>
-<div class="row bg-end"><button type="button" data-bg="orig">不去背</button><button type="button" class="pri" data-bg="use">用這張</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
+<div class="bg-acts"><button type="button" class="auto" data-bg="auto">✨ 自動去背</button><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button><button type="button" data-bg="orig">不去背</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
 /* ---------- search ---------- */
@@ -324,61 +324,102 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&lastOut.length){e.pre
 function dataToBlob(s){const i=s.indexOf(','),mime=s.slice(5,i).split(';')[0]||'image/jpeg',bin=atob(s.slice(i+1)),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);return new Blob([a],{type:mime})}
 
 /* ---------- background removal ---------- */
-const MPV='1.2.3',MPURL=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}`;
+// AI 在背景 worker 跑（seg-worker.js → seg-core.js）：一張照片只「看」一次，之後每次點選都快，畫面也不會卡住。
+const MPV='1.2.3';
 const MODEL='https://storage.googleapis.com/mediapipe-models/interactive_segmenter_v2/magic_touch/int8/1/interactive_segmentation.task';
 const LEGMODEL='https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite';
-let BG=null,segP=null,mpLib=null,legP=null,useLegacy=false;
-function getLegacy(){if(!legP)legP=(async()=>{if(!mpLib)mpLib=await import(`${MPURL}/vision_bundle.mjs`);const fs=await mpLib.FilesetResolver.forVisionTasks(`${MPURL}/wasm`);
-  return mpLib.InteractiveSegmenterLegacy.createFromOptions(fs,{baseOptions:{modelAssetPath:LEGMODEL},outputConfidenceMasks:true,outputCategoryMask:false})})().catch(e=>{legP=null;throw e});return legP}
-function maskToArr(m){let arr;if(m.hasFloat32Array&&m.hasFloat32Array())arr=m.getAsFloat32Array();else{const u=m.getAsUint8Array();arr=new Float32Array(u.length);for(let i=0;i<u.length;i++)arr[i]=u[i]>1?u[i]/255:u[i]}
-  const{W,H}=BG,mw=m.width,mh=m.height,out=new Float32Array(W*H);for(let y=0;y<H;y++){const sy=Math.min(mh-1,Math.floor(y*mh/H));for(let x=0;x<W;x++)out[y*W+x]=arr[sy*mw+Math.min(mw-1,Math.floor(x*mw/W))]}return out}
-async function runLegacy(){const seg=await getLegacy();let out=null;
-  seg.segment(BG.src,BG.pos.length>1?{scribble:BG.pos.map(p=>({x:p.x,y:p.y}))}:{keypoint:{x:BG.pos[0].x,y:BG.pos[0].y}},res=>{const ms=res.confidenceMasks||[];const m=ms[ms.length-1];if(m)out=maskToArr(m)});
-  if(!out)throw new Error('沒有圈選結果');
-  if(BG.neg.length){const{W,H}=BG;BG.neg.forEach(p=>{const cx=Math.floor(p.x*W),cy=Math.floor(p.y*H),r=Math.max(6,W/14);for(let y=Math.max(0,cy-r);y<Math.min(H,cy+r);y++)for(let x=Math.max(0,cx-r);x<Math.min(W,cx+r);x++)if((x-cx)**2+(y-cy)**2<r*r)out[y*W+x]=0})}
-  BG.ai=out}
-function getSeg(){if(window.__segOverride)return Promise.resolve(window.__segOverride);
-  if(!segP)segP=(async()=>{mpLib=await import(`${MPURL}/vision_bundle.mjs`);const fs=await mpLib.FilesetResolver.forVisionTasks(`${MPURL}/wasm`);
-    return mpLib.InteractiveSegmenter.createFromModelPath(fs,MODEL)})().catch(e=>{segP=null;throw e});
-  return segP}
+const segCfg=()=>({mp:window.__mpBase||`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}`,model:window.__segModel||MODEL,legacy:window.__segLegacy||LEGMODEL,fakeUrl:window.__segFakeUrl||'',legacyOnly:!!window.__segLegacyOnly});
+const TMO={init:240e3,image:150e3,seg:90e3,auto:180e3};
+let BG=null,AI=null,bgTok=0,busyT=0;
+const em=e=>String(e&&e.message||e).slice(0,90);
+const sec=ms=>ms<950?'不到 1 秒':(ms/1000).toFixed(1)+' 秒';
+const xyOf=p=>({x:p.x,y:p.y});
+const paintYield=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,20)));
+function aiStart(){if(AI)return AI.ready;const A=AI={seq:0,wait:new Map(),w:null,eng:null,kind:'',mode:'',dead:false};
+  A.ready=(async()=>{
+    if(!window.__noWorker&&typeof Worker!=='undefined'){try{
+      const w=A.w=new Worker('seg-worker.js?v='+APPV,{type:'module'});
+      w.onmessage=e=>{const m=e.data,c=A.wait.get(m.id);if(!c)return;A.wait.delete(m.id);clearTimeout(c.t);m.err?c.rej(new Error(m.err)):c.res(m)};
+      w.onerror=e=>{try{e.preventDefault()}catch(_){}aiKill(A,'背景 AI 停掉了'+(e&&e.message?'：'+e.message:''))};
+      const r=await aiCall({t:'init',cfg:segCfg(),v:APPV});A.kind=r.kind;A.why=r.why;A.mode='worker';return}
+    catch(e){A.werr=em(e);try{A.w&&A.w.terminate()}catch(_){}A.w=null;A.dead=false;A.wait.clear()}}
+    const core=await import('./seg-core.js?v='+APPV);A.eng=await core.createEngine(segCfg());A.kind=A.eng.kind;A.why=A.eng.why||'';A.mode='main'})()
+    .catch(e=>{if(AI===A)AI=null;throw e});
+  return A.ready}
+function aiKill(A,why){A.dead=true;const er=new Error(why);A.wait.forEach(c=>{clearTimeout(c.t);c.rej(er)});A.wait.clear();try{A.w&&A.w.terminate()}catch(_){}if(AI===A&&A.mode)AI=null}
+function aiCall(msg,tr){const A=AI;if(!A)return Promise.reject(new Error('AI 還沒準備好'));
+  if(A.w&&!A.dead)return new Promise((res,rej)=>{const id=++A.seq,c={res,rej};c.t=setTimeout(()=>aiKill(A,'AI 太久沒有回應'),TMO[msg.t]||9e4);A.wait.set(id,c);A.w.postMessage({...msg,id},tr||[])});
+  if(!A.eng)return Promise.reject(new Error('AI 還沒準備好'));
+  return paintYield().then(()=>{const E=A.eng,t0=performance.now(),ms=()=>performance.now()-t0;
+    if(msg.t==='image'){E.setImage(new ImageData(new Uint8ClampedArray(msg.buf),msg.w,msg.h));return{ms:ms()}}
+    if(msg.t==='seg'){const u=E.segment(msg.pos,msg.neg);return{ms:ms(),mask:u.buffer}}
+    const b=E.auto(msg.n);return b?{ms:ms(),mask:b.u.buffer,x:b.x,y:b.y,s:b.s}:{ms:ms()}})}
+
 function bgEdit(blob){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(blob);
   img.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,640/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*k)),H=Math.max(1,Math.round(img.height*k));
     const c=$('#bgc');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
-    const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
-    BG={res,orig:blob,c,g,src,W,H,px:src.getContext('2d').getImageData(0,0,W,H),ai:null,pos:[],neg:[],brush:new Int8Array(W*H),stack:[],tool:'keep',busy:false,segReady:false};
-    setTool('keep');bgMsg('用手指點一下「要留下的那樣東西」，AI 會把它圈出來，其他的都去掉。照片裡東西很多時，一次只能圈一樣。');$('#bged').hidden=false;drawBG();
-    getSeg().then(()=>{if(BG){BG.segReady=true;if(!BG.pos.length)bgMsg('AI 準備好了，點一下要留下的那樣東西。')}}).catch(()=>{if(BG&&!BG.pos.length)bgMsg('AI 載入失敗（網路不穩？）。可以直接用「手指擦掉」把背景擦掉。')})};
+    const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0,W,H);
+    BG={res,orig:blob,c,g,src,W,H,px:sg.getImageData(0,0,W,H),out:new ImageData(W,H),ai:null,base:null,baseFor:undefined,baseE:-1,
+      pos:[],neg:[],brush:new Int8Array(W*H),stack:[],tool:'keep',tok:++bgTok,ready:false,fail:'',wantAuto:true,running:false,again:false,edits:0,pv:0,imgMs:0,autoN:0};
+    setTool('keep');aiBusy(null);bgMsg('AI 會自動找出照片中間的東西、把背景去掉。也可以直接點你要留下的東西。');$('#bged').hidden=false;drawBG();bgPrepare(BG)};
   img.onerror=()=>{URL.revokeObjectURL(u);res(blob)};img.src=u})}
+async function bgPrepare(B){
+  aiBusy(AI&&AI.mode?'AI 正在看這張照片':'AI 準備中（第一次要下載，請稍等）');
+  try{await aiStart()}catch(e){if(BG===B){aiBusy(null);B.fail='AI 載入失敗（'+em(e)+'）。可以用「手指擦掉」把背景擦掉。';bgMsg(B.fail)}return}
+  if(BG!==B)return;aiBusy('AI 正在看這張照片');
+  const im=B.src.getContext('2d').getImageData(0,0,B.W,B.H);
+  try{const r=await aiCall({t:'image',w:B.W,h:B.H,buf:im.data.buffer},[im.data.buffer]);B.imgMs=r.ms}
+  catch(e){if(BG===B){aiBusy(null);B.fail='AI 看不了這張照片（'+em(e)+'）。可以用「手指擦掉」把背景擦掉。';bgMsg(B.fail)}return}
+  if(BG!==B)return;B.ready=true;aiBusy(null);
+  if(B.pos.length)requestSeg();else if(B.wantAuto)runAuto();else bgMsg('AI 準備好了，點一下要留下的東西。')}
 function bgMsg(t){$('#bgmsg').textContent=t}
-function bgDone(v){const r=BG&&BG.res;BG=null;$('#bged').hidden=true;if(r)r(v)}
+function aiBusy(t){clearInterval(busyT);const el=$('#bgbusy');if(!t){el.hidden=true;return}
+  const t0=Date.now(),sp=el.querySelector('span'),up=()=>{const s=Math.floor((Date.now()-t0)/1000);sp.textContent=t+'…'+(s>=1?`（${s} 秒）`:'')};
+  el.hidden=false;up();busyT=setInterval(up,500)}
+function bgDone(v){const r=BG&&BG.res;BG=null;aiBusy(null);$('#bged').hidden=true;if(r)r(v)}
 function setTool(t){if(!BG)return;BG.tool=t;document.querySelectorAll('.bg-tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#bgbrw').hidden=!(t==='erase'||t==='restore')}
-function snap(){BG.stack.push({pos:BG.pos.slice(),neg:BG.neg.slice(),ai:BG.ai,brush:BG.brush.slice()});if(BG.stack.length>12)BG.stack.shift()}
-function alphaMap(){const{W,H,ai,brush}=BG,N=W*H,e=+$('#bgedge').value;let a=new Float32Array(N);
-  if(ai){for(let i=0;i<N;i++)a[i]=ai[i]>0.5?1:0;
+function snap(){const B=BG;B.stack.push({pos:B.pos.slice(),neg:B.neg.slice(),ai:B.ai,brush:B.brush.slice()});if(B.stack.length>12)B.stack.shift()}
+// AI 的結果 → 透明度（門檻、往內收邊、柔化）。只在結果或拉桿改變時才重算，用手指塗的時候才順。
+function baseAlpha(B){const e=+$('#bgedge').value;if(B.baseFor===B.ai&&B.baseE===e)return B.base;
+  let a=null;if(B.ai){const{W,H,ai}=B,N=W*H;a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=ai[i]>127?1:0;
     for(let k=0;k<e;k++){const b=a.slice();for(let i=0;i<N;i++){if(!b[i])continue;const x=i%W;if((x>0&&!b[i-1])||(x<W-1&&!b[i+1])||(i>=W&&!b[i-W])||(i<N-W&&!b[i+W]))a[i]=0}}
     const b=a.slice();for(let i=0;i<N;i++){const x=i%W;let s=b[i]*2,n=2;if(x>0){s+=b[i-1];n++}if(x<W-1){s+=b[i+1];n++}if(i>=W){s+=b[i-W];n++}if(i<N-W){s+=b[i+W];n++}a[i]=s/n}}
-  else a.fill(1);
-  for(let i=0;i<N;i++){if(brush[i]<0)a[i]=0;else if(brush[i]>0)a[i]=1}
-  return a}
-function compose(){const{W,H,px}=BG,a=alphaMap(),im=new ImageData(W,H),d=im.data,s=px.data;
-  for(let i=0;i<W*H;i++){const j=i*4;d[j]=s[j];d[j+1]=s[j+1];d[j+2]=s[j+2];d[j+3]=Math.round(a[i]*255)}return im}
-function drawBG(){if(!BG)return;const{g,W,H}=BG;g.clearRect(0,0,W,H);g.putImageData(compose(),0,0);
-  const r=Math.max(4,W/70);[[BG.pos,'#2fbf4a'],[BG.neg,'#e5483b']].forEach(([L,col])=>L.forEach(p=>{g.beginPath();g.arc(p.x*W,p.y*H,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}))}
-async function runSeg(){if(!BG.pos.length){BG.ai=null;return}
-  if(useLegacy)return runLegacy();
-  try{await runSegV2()}catch(e){useLegacy=true;await runLegacy()}}
-async function runSegV2(){const seg=await getSeg();const strokes=[...BG.pos.map(p=>({brushMode:1,point:[p],isCompleted:true})),...BG.neg.map(p=>({brushMode:2,point:[p],isCompleted:true}))];
-  if(!BG.pos.length){BG.ai=null;return}
-  seg.setImage(BG.src);const m=seg.segment(strokes);
-  try{const out=maskToArr(m);let on=0;for(let i=0;i<out.length;i++)if(out[i]>0.5)on++;if(!on)throw new Error('empty');BG.ai=out}finally{if(m.close)m.close()}}
-function bgTap(x,y){
-  if(BG.tool==='drop'&&!BG.pos.length){setTool('keep');bgMsg('要先用「點要留的」，點一下你想留下的那樣東西（例如藥罐），會出現綠點。紅點是之後用來去掉多圈到的地方。');return}
-  snap();(BG.tool==='keep'?BG.pos:BG.neg).push({x,y});drawBG();requestSeg()}
-async function requestSeg(){if(!BG)return;if(BG.segRunning){BG.segAgain=true;return}BG.segRunning=true;
-  try{do{BG.segAgain=false;bgMsg(BG.segReady?'AI 圈選中…':'AI 下載中（第一次要幾 MB，請稍等），下載好會自動幫你圈…');await runSeg();if(!BG)return;BG.segReady=true;drawBG()}while(BG&&BG.segAgain);
-    if(BG)bgMsg(BG.ai?'圈好了（綠點＝要留的）。圈到太多就切到「點要去掉的」點那裡（紅點）；邊緣不乾淨就拉「邊緣收乾淨」，或用「手指擦掉」。':'先用「點要留的」點一下要留下的東西。')}
-  catch(e){if(BG){BG.ai=null;drawBG();bgMsg('AI 圈不出來（'+String(e&&e.message||e).slice(0,60)+'）。可以換個地方再點一次，或改用「手指擦掉」把背景塗掉。')}}
-  finally{if(BG)BG.segRunning=false}}
+  B.base=a;B.baseFor=B.ai;B.baseE=e;return a}
+function compose(){const B=BG,{W,H,px,brush}=B,a=baseAlpha(B),d=B.out.data,s=px.data;
+  for(let i=0,N=W*H;i<N;i++){const j=i*4,br=brush[i];d[j]=s[j];d[j+1]=s[j+1];d[j+2]=s[j+2];d[j+3]=br<0?0:br>0?255:a?Math.round(a[i]*255):255}return B.out}
+function drawBG(){const B=BG;if(!B)return;const{g,W,H}=B;g.putImageData(compose(),0,0);
+  const r=Math.max(4,W/70);[[B.pos,'#2fbf4a'],[B.neg,'#e5483b']].forEach(([L,col])=>L.forEach(p=>{g.beginPath();g.arc(p.x*W,p.y*H,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}))}
+function bgTap(x,y){const B=BG;
+  if(B.tool==='drop'&&!B.pos.length){setTool('keep');bgMsg('要先用「點要留的」點一下你想留下的東西（綠點）。紅點是之後用來去掉多圈到的地方。');return}
+  snap();B.edits++;B.pv++;B.wantAuto=false;(B.tool==='keep'?B.pos:B.neg).push({x,y});drawBG();requestSeg()}
+async function requestSeg(){const B=BG;if(!B)return;
+  if(B.fail){bgMsg(B.fail);return}
+  if(!B.ready){aiBusy('收到！AI 準備好就幫你圈');return}
+  if(B.running){B.again=true;return}
+  B.running=true;
+  try{do{B.again=false;const pv=B.pv;
+      if(!B.pos.length){B.ai=null;drawBG();break}
+      aiBusy('AI 圈選中');const r=await aiCall({t:'seg',pos:B.pos.map(xyOf),neg:B.neg.map(xyOf)});
+      if(BG!==B)return;
+      if(B.pv!==pv){B.again=true;continue}
+      B.ai=new Uint8Array(r.mask);B.lastMs=r.ms;drawBG()}while(B.again&&BG===B);
+    if(BG!==B)return;aiBusy(null);
+    bgMsg(B.ai?`圈好了（AI 用了 ${sec(B.lastMs||0)}）。滿意就按右上「用這張」。多圈到就用「點要去掉的」，邊緣不乾淨就拉「邊緣收乾淨」。`:'點一下要留下的東西，或按「✨ 自動去背」。')}
+  catch(e){if(BG===B){aiBusy(null);bgMsg('AI 圈不出來（'+em(e)+'）。可以換個地方再點，或用「手指擦掉」把背景擦掉。')}}
+  finally{B.running=false;if(BG===B&&B.wantAuto)runAuto()}}
+async function runAuto(){const B=BG;if(!B)return;
+  if(B.fail){bgMsg(B.fail);return}
+  if(!B.ready){B.wantAuto=true;aiBusy('AI 準備好就自動去背');return}
+  if(B.running){B.wantAuto=true;return}
+  B.wantAuto=false;B.running=true;const e0=B.edits;aiBusy('自動去背中：AI 在找照片中間的東西');
+  try{const r=await aiCall({t:'auto',n:AI&&AI.kind==='v1'?5:9});
+    if(BG!==B||B.edits!==e0)return;
+    aiBusy(null);const ms=r.ms+(B.autoN++?0:B.imgMs);
+    if(r.mask){snap();B.pv++;B.pos=[{x:r.x,y:r.y}];B.neg=[];B.ai=new Uint8Array(r.mask);drawBG();
+      bgMsg(`✓ 自動去背好了（AI 用了 ${sec(ms)}）。滿意就按右上「用這張」。沒圈對：按「重來」再點你要的東西；少圈到就再點一下補上。`)}
+    else bgMsg('沒有自動找到明顯的東西，請點一下要留下的東西。')}
+  catch(e){if(BG===B){aiBusy(null);bgMsg('自動去背失敗（'+em(e)+'）。請直接點要留下的東西。')}}
+  finally{B.running=false;if(BG===B){if(B.again){B.again=false;requestSeg()}else if(B.wantAuto)runAuto()}}}
 let brushing=false;
 function bgXY(e){const r=BG.c.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]}
 function paint(x,y){const{W,H,brush}=BG,rad=+$('#bgbr').value*W/640,cx=x*W,cy=y*H,v=BG.tool==='erase'?-1:1;
@@ -389,20 +430,21 @@ $('#bgc').addEventListener('pointerdown',e=>{if(!BG)return;const[x,y]=bgXY(e);
 $('#bgc').addEventListener('pointermove',e=>{if(!brushing||!BG)return;const[x,y]=bgXY(e);paint(x,y);drawBG()});
 const endBrush=()=>{if(brushing){brushing=false;bgMsg(BG&&BG.tool==='erase'?'擦掉了。擦太多可以按「↶ 上一步」或用「手指補回」。':'補回來了。')}};
 $('#bgc').addEventListener('pointerup',endBrush);$('#bgc').addEventListener('pointercancel',endBrush);
-$('#bgedge').addEventListener('input',()=>{if(!BG)return;drawBG();if(!BG.ai)bgMsg('「邊緣收乾淨」要先圈出東西才有作用：先用「點要留的」點一下東西。')});
+$('#bgedge').addEventListener('input',()=>{if(!BG)return;drawBG();if(!BG.ai)bgMsg('「邊緣收乾淨」要先圈出東西才有作用：先按「✨ 自動去背」或點一下東西。')});
 function cropOut(){const{W,H}=BG,im=compose(),d=im.data;let x0=W,y0=H,x1=-1,y1=-1;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   const t=document.createElement('canvas');if(x1<0){t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);return t}
   const m=Math.round(Math.max(W,H)*0.03);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
   t.width=x1-x0+1;t.height=y1-y0+1;t.getContext('2d').putImageData(im,-x0,-y0);return t}
-$('#bged').addEventListener('click',e=>{if(!BG)return;const tb=e.target.closest('[data-tool]');if(tb){setTool(tb.dataset.tool);
-    bgMsg({keep:'點一下要留下的東西。',drop:'點一下被多圈到的背景，AI 會把它去掉。',erase:'用手指在要去掉的地方塗一塗。',restore:'用手指把不小心去掉的地方塗回來。'}[tb.dataset.tool]);return}
+$('#bged').addEventListener('click',e=>{const B=BG;if(!B)return;const tb=e.target.closest('[data-tool]');if(tb){setTool(tb.dataset.tool);
+    bgMsg({keep:'點一下要留下的東西（綠點）。',drop:'點一下被多圈到的背景（紅點），AI 會把它去掉。',erase:'用手指在要去掉的地方塗一塗。',restore:'用手指把不小心去掉的地方塗回來。'}[tb.dataset.tool]);return}
   const b=e.target.closest('[data-bg]');if(!b)return;const k=b.dataset.bg;
   if(k==='cancel')return bgDone(null);
-  if(k==='orig')return bgDone(BG.orig);
-  if(k==='use'){if(BG.segRunning)return;if(!BG.ai&&!BG.brush.some(v=>v<0))return bgDone(BG.orig);cropOut().toBlob(bl=>bgDone(bl||BG.orig),'image/png');return}
-  if(k==='undo'){const s0=BG.stack.pop();if(s0){Object.assign(BG,s0);drawBG();bgMsg('已回到上一步。');if(BG.pos.length)requestSeg()}return}
-  if(k==='reset'){snap();BG.pos=[];BG.neg=[];BG.ai=null;BG.brush=new Int8Array(BG.W*BG.H);drawBG();bgMsg('重來：點一下要留下的東西。')}});
+  if(k==='orig')return bgDone(B.orig);
+  if(k==='use'){if(!B.ai&&!B.brush.some(v=>v<0))return bgDone(B.orig);cropOut().toBlob(bl=>bgDone(bl||B.orig),'image/png');return}
+  if(k==='auto'){B.wantAuto=true;runAuto();return}
+  if(k==='undo'){const s0=B.stack.pop();if(s0){B.edits++;B.pv++;B.wantAuto=false;Object.assign(B,s0);drawBG();bgMsg('已回到上一步。')}else bgMsg('沒有上一步了。');return}
+  if(k==='reset'){snap();B.edits++;B.pv++;B.wantAuto=false;B.pos=[];B.neg=[];B.ai=null;B.brush=new Int8Array(B.W*B.H);drawBG();bgMsg('重來：點一下要留下的東西，或按「✨ 自動去背」。')}});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;
