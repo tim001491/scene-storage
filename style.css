@@ -322,3 +322,9 @@ button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 @keyframes peek{to{transform:translateY(-82%) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.masc,.masc *,.bob,.jump,.shake,.spot.hit::after,.scard.hit::after,.kid.hit::after,.pcard.on::after,.pcard.lf-on::after{animation:none!important}.pop.open .peek{animation:none;opacity:1;transform:translateY(-82%)}}
 .crumb button,.chip button,.mv-h button,.lb-x,.fab button:not(.home),.bg-head .x,.pa button{box-shadow:none}
+/* smaller floating bar so it covers less */
+.fab{gap:4px;padding:4px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.fab button{min-height:36px;padding:0 12px;font-size:14px;gap:4px}
+.fab .home svg{width:16px;height:16px}
+.fab .bn{max-width:6em}
+body.has-fab main{padding-bottom:140px}
