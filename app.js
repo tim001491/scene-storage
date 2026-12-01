@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='6';
+const APPV='7';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -40,6 +40,7 @@ $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納
 <label class="tol">邊緣收乾淨<input type="range" id="bgedge" min="0" max="6" value="1"></label>
 <label class="tol" id="bgbrw" hidden>筆刷大小<input type="range" id="bgbr" min="6" max="60" value="22"></label>
 <div class="bg-acts"><button type="button" class="auto" data-bg="auto">✨ 自動去背</button><button type="button" data-bg="undo">↶ 上一步</button><button type="button" data-bg="reset">重來</button><button type="button" data-bg="orig">不去背</button></div></div></div><input type="file" id="rfile" accept="application/json,.json" hidden>
+<div class="sheet" id="mvsheet" hidden><div class="sh-box mv-box" id="mvbox"></div></div>
 <div class="sheet" id="sheet" hidden><div class="sh-box"><b>加入照片</b><button type="button" class="pri" data-pick="cam">${CAM}<span>開相機拍照</span></button><button type="button" data-pick="lib"><span>從相簿選一張</span></button><button type="button" data-pick="no">取消</button></div></div>`;
 
 /* ---------- search ---------- */
@@ -190,8 +191,8 @@ function focusName(id){requestAnimationFrame(()=>{const el=document.querySelecto
 /* ---------- panels ---------- */
 function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
-    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt=""><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="bgb" data-act="bgitem" data-n="${id}" data-i="${i}">去背</button></div>`;
-    return `<span class="chip ${on}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
+    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt=""><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="bgb" data-act="bgitem" data-n="${id}" data-i="${i}">去背</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
+    return `<span class="chip ${on}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
     :'<span class="empty">還沒記東西</span>'}
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
@@ -272,6 +273,7 @@ document.addEventListener('click',e=>{
   if(ds.nudge){const k=IDX[sel];if(!k||!k.r)return;const[key,dv]=ds.nudge.split(','),d=+dv;
     mut(()=>{const r=k.r;if(key==='x')r.x=r1(clamp(r.x+d,0,100-r.w));else if(key==='y')r.y=r1(clamp(r.y+d,0,100-r.h));else if(key==='w')r.w=r1(clamp(r.w+d,2,100-r.x));else r.h=r1(clamp(r.h+d,2,100-r.y))});return}
   const a=ds.act;if(!a)return;
+  if(a==='moveitem')return openMove(ds.n,+ds.i);
   if(a==='mic')return micClick(b,b.closest('form').querySelector('input'),true);
   if(a==='bgitem'){const n=IDX[ds.n],it=n&&n.items[+ds.i];const u=it&&it.photo;if(!u||!u.startsWith('idb:'))return;
     phGet(u.slice(4)).then(b=>b&&bgEdit(b)).then(async nb=>{if(!nb)return;const url=await putPhoto(nb);mut(()=>{it.photo=url})});return}
@@ -445,6 +447,29 @@ $('#bged').addEventListener('click',e=>{const B=BG;if(!B)return;const tb=e.targe
   if(k==='auto'){B.wantAuto=true;runAuto();return}
   if(k==='undo'){const s0=B.stack.pop();if(s0){B.edits++;B.pv++;B.wantAuto=false;Object.assign(B,s0);drawBG();bgMsg('已回到上一步。')}else bgMsg('沒有上一步了。');return}
   if(k==='reset'){snap();B.edits++;B.pv++;B.wantAuto=false;B.pos=[];B.neg=[];B.ai=null;B.brush=new Int8Array(B.W*B.H);drawBG();bgMsg('重來：點一下要留下的東西，或按「✨ 自動去背」。')}});
+
+/* ---------- move items to another place ---------- */
+let MV=null;
+function pathName(id){const a=[];let k=id;while(k){const n=IDX[k];if(!n)break;a.unshift(n.name||'未命名');k=PAR[k]}return a.join(' › ')}
+function openMove(nid,i){reindex();const n=IDX[nid];if(!n||!n.items[i])return;MV={n:nid,sel:new Set([i])};drawMove();$('#mvsheet').hidden=false}
+function drawMove(){const n=IDX[MV.n],dest=[];
+  const walk=(k,d)=>{dest.push([k,d]);k.kids.forEach(c=>walk(c,d+1))};S.scenes.forEach(k=>walk(k,0));
+  const items=n.items.map((it,i)=>{const ph=phOf(it);return `<label class="mv-it"><input type="checkbox" data-mvi="${i}" ${MV.sel.has(i)?'checked':''}>${ph?`<img src="${esc(PU(ph))}" alt="">`:''}<span>${esc(nm(it)||'（沒名字）')}</span></label>`}).join('');
+  const dl=dest.map(([k,d])=>k.id===MV.n?`<div class="mv-d here" style="padding-left:${12+d*18}px">${esc(k.name||'未命名')}（現在在這裡）</div>`
+    :`<button type="button" class="mv-d" data-mvto="${esc(k.id)}" style="padding-left:${12+d*18}px">${d?'└ ':''}${esc(k.name||'未命名')}</button>`).join('');
+  $('#mvbox').innerHTML=`<div class="mv-h"><b>搬到哪裡？</b><button type="button" data-mv="x" aria-label="關閉">✕</button></div>
+   <p class="mv-t">1. 勾要搬的東西（可以一次勾很多個）　<button type="button" class="mv-all" data-mv="all">${MV.sel.size===n.items.length?'全部取消':'全選'}</button></p>
+   <div class="mv-items">${items}</div><p class="mv-t">2. 點要搬去的地方（從「${esc(pathName(MV.n))}」搬走）</p><div class="mv-dest">${dl}</div>`}
+$('#mvsheet').addEventListener('change',e=>{const c=e.target.closest('[data-mvi]');if(!c||!MV)return;const i=+c.dataset.mvi;c.checked?MV.sel.add(i):MV.sel.delete(i);drawMove()});
+$('#mvsheet').addEventListener('click',e=>{if(!MV)return;if(e.target.id==='mvsheet'){MV=null;$('#mvsheet').hidden=true;return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mv==='x'){MV=null;$('#mvsheet').hidden=true;return}
+  if(b.dataset.mv==='all'){const n=IDX[MV.n];MV.sel=MV.sel.size===n.items.length?new Set():new Set(n.items.map((_,i)=>i));drawMove();return}
+  const to=b.dataset.mvto;if(!to)return;
+  if(!MV.sel.size){b.closest('.mv-box').querySelector('.mv-t').classList.add('warn');return}
+  const from=MV.n,idx=[...MV.sel].sort((x,y)=>x-y),cnt=idx.length,dn=IDX[to].name||'未命名';MV=null;$('#mvsheet').hidden=true;
+  mut(()=>{const f=IDX[from],moved=idx.map(i=>f.items[i]);for(let k=idx.length-1;k>=0;k--)f.items.splice(idx[k],1);IDX[to].items.push(...moved)});
+  note=`已把 ${cnt} 樣搬到「${dn}」。搬錯可以按「復原」。`;setStatus()});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;

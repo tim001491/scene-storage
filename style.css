@@ -191,3 +191,17 @@ body.has-fab main{padding-bottom:170px}
 .bg-acts button{padding:0 4px;font-size:14px;min-height:44px}
 .bg-acts .auto{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .bg-box{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* move items */
+.pcard .mvb{position:absolute;top:70px;left:8px;min-height:28px;padding:0 9px;font-size:13px;border:0;border-radius:999px;background:rgba(34,34,31,.75);color:#fff}
+.chip .mvc{min-height:32px;padding:0 8px;font-size:13px}
+.mv-box{max-height:88vh;overflow:auto;gap:8px;text-align:left}
+.mv-h{display:flex;justify-content:space-between;align-items:center}.mv-h button{width:44px;min-height:44px;border:0;background:transparent;font-size:20px}
+.mv-t{margin:4px 0 0;font-size:14px;color:var(--mute)}.mv-t.warn{color:#c0392b;font-weight:700}
+.sh-box .mv-all{display:inline-flex;min-height:34px;padding:0 12px;font-size:14px}
+.mv-items{display:grid;gap:6px;max-height:30vh;overflow:auto}
+.mv-it{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+.mv-it input{width:22px;height:22px;flex:none}.mv-it img{width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff}
+.mv-dest{display:grid;gap:6px}
+.sh-box .mv-d{justify-content:flex-start;min-height:48px;font-size:16px;text-align:left}
+.mv-d.here{padding:12px;color:var(--mute);font-size:15px}
