@@ -214,6 +214,7 @@ body.has-fab main{padding-bottom:170px}
 .lb-sc img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;margin:auto}
 .lb-sc img.big{flex:none;max-width:none;max-height:none;width:250%;height:auto;cursor:zoom-out;align-self:flex-start;margin:auto}
 .lb-cap{margin:0;padding:10px 16px 2px;color:#fff;font-size:18px;font-weight:700;text-align:center}
-.lb-tip{margin:0;padding:0 16px calc(90px + env(safe-area-inset-bottom,0px));color:#bbb;font-size:13px;text-align:center}
+.lb-tip{margin:0;padding:0 16px 8px;color:#bbb;font-size:13px;text-align:center}
 .lb-x{position:absolute;top:12px;right:12px;width:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
 body.lbopen .fab{display:none}
+.lb-chg{align-self:center;margin:0 0 calc(90px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--hl);color:#22221f;font-size:16px;font-weight:700}
