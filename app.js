@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='12';
+const APPV='13';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -27,7 +27,7 @@ const r1=v=>Math.round(v*10)/10;
 const q$=(s,id)=>document.querySelector(`${s}[data-id="${CSS.escape(id)}"]`);
 
 /* traditional and simplified both match */
-const TSP='電电線线機机絲丝鉗钳帶带膠胶紙纸書书筆笔記记讀读計计鑰钥錢钱證证藥药劑剂發发髮发說说櫃柜屜屉層层褲裤襪袜圍围頭头數数據据遙遥燈灯開开關关備备錘锤釘钉繩绳鎖锁鏈链鍊链錶表鐘钟鏡镜濕湿廁厕衛卫簽签創创貼贴醫医療疗體体溫温熱热風风車车駕驾護护帳帐賬帐账帐單单約约銀银盤盘腦脑鍵键標标顯显網网視视頻频攝摄響响適适轉转換换蓋盖鍋锅鏟铲壺壶葉叶鹽盐醬酱麵面餅饼乾干幹干維维鈣钙魚鱼傘伞襯衬內内墊垫簾帘門门積积圖图運运動动夾夹飾饰項项環环妝妆紅红黃黄藍蓝綠绿長长舊旧籃篮側侧邊边後后裡里裏里條条東东買买賣卖務务費费資资報报雜杂誌志曆历歷历儲储納纳鐵铁銅铜鋁铝鋼钢彈弹齒齿輪轮軸轴們们個个這这麼么沒没還还過过時时間间問问題题學学習习課课試试錄录腳脚臉脸膚肤髒脏淨净潔洁衝冲沖冲臺台檯台颱台隻只係系繫系餘余穀谷鬆松鬥斗闆板範范準准製制幾几鈕钮釦扣鬍胡綁绑紮扎傳传輸输碼码號号寫写畫画壓压縮缩廚厨櫥橱樓楼牆墙籠笼寵宠糧粮飼饲貓猫鳥鸟處处貨货幣币紀纪獎奖盃杯冊册臥卧廳厅陽阳鑽钻鋸锯錐锥鑿凿噴喷燙烫縫缝針针鈔钞補补繃绷濾滤霧雾蟲虫滅灭驅驱蠟蜡燭烛種种澆浇擴扩聲声憶忆裝装聯联當当兒儿寶宝嬰婴戲戏鬧闹鑷镊銼锉鋤锄鏽锈鐮镰紗纱綿绵絨绒緞缎縐绉綢绸織织繡绣鈴铃鍾钟壞坏雙双對对張张塊块';const TS={};for(let i=0;i+1<TSP.length;i+=2)TS[TSP[i]]=TSP[i+1];
+const TSP='電电線线機机絲丝鉗钳帶带膠胶紙纸書书筆笔記记讀读計计鑰钥錢钱證证藥药劑剂發发髮发說说櫃柜屜屉層层褲裤襪袜圍围頭头數数據据遙遥燈灯開开關关備备錘锤釘钉繩绳鎖锁鏈链鍊链錶表鐘钟鏡镜濕湿廁厕衛卫簽签創创貼贴醫医療疗體体溫温熱热風风車车駕驾護护帳帐賬帐账帐單单約约銀银盤盘腦脑鍵键標标顯显網网視视頻频攝摄響响適适轉转換换蓋盖鍋锅鏟铲壺壶葉叶鹽盐醬酱麵面餅饼乾干幹干維维鈣钙魚鱼傘伞襯衬內内墊垫簾帘門门積积圖图運运動动夾夹飾饰項项環环妝妆紅红黃黄藍蓝綠绿長长舊旧籃篮側侧邊边後后裡里裏里條条東东買买賣卖務务費费資资報报雜杂誌志曆历歷历儲储納纳鐵铁銅铜鋁铝鋼钢彈弹齒齿輪轮軸轴們们個个這这麼么沒没還还過过時时間间問问題题學学習习課课試试錄录腳脚臉脸膚肤髒脏淨净潔洁衝冲沖冲臺台檯台颱台隻只係系繫系餘余穀谷鬆松鬥斗闆板範范準准製制幾几鈕钮釦扣鬍胡綁绑紮扎傳传輸输碼码號号寫写畫画壓压縮缩廚厨櫥橱樓楼牆墙籠笼寵宠糧粮飼饲貓猫鳥鸟處处貨货幣币紀纪獎奖盃杯冊册臥卧廳厅陽阳鑽钻鋸锯錐锥鑿凿噴喷燙烫縫缝針针鈔钞補补繃绷濾滤霧雾蟲虫滅灭驅驱蠟蜡燭烛種种澆浇擴扩聲声憶忆裝装聯联當当兒儿寶宝嬰婴戲戏鬧闹鑷镊銼锉鋤锄鏽锈鐮镰紗纱綿绵絨绒緞缎縐绉綢绸織织繡绣鈴铃鍾钟壞坏雙双對对張张塊块閥阀龍龙點点錫锡銹锈彎弯閘闸軟软頂顶滾滚槍枪螢萤';const TS={};for(let i=0;i+1<TSP.length;i+=2)TS[TSP[i]]=TSP[i+1];
 const norm=s=>{let o='';for(const ch of String(s).toLowerCase())o+=TS[ch]||ch;return o};
 
 $('#app').innerHTML=`<header class="band top"><div class="wrap"><h1>實景收納</h1><p class="sub">拍下房間的實景，在照片上框出櫃子、抽屜。之後打字或用說的，就會跳到那張照片，抽屜自己拉開給你看。</p>
@@ -192,8 +192,8 @@ function focusName(id){requestAnimationFrame(()=>{const el=document.querySelecto
 /* ---------- panels ---------- */
 function chipsHTML(n,t){const id=esc(n.id);
   return n.items.length?n.items.map((it,i)=>{const name=nm(it),on=hit(name,t)?'on':'',ph=phOf(it);
-    if(ph)return `<div class="pcard ${on}"><img src="${esc(PU(ph))}" alt="${esc(name)}" class="zim" data-cap="${esc(name)}" data-n="${id}" data-i="${i}"><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
-    return `<span class="chip ${on}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
+    if(ph)return `<div class="pcard ${on}" data-nm="${esc(name)}"><img src="${esc(PU(ph))}" alt="${esc(name)}" class="zim" data-cap="${esc(name)}" data-n="${id}" data-i="${i}"><input class="iname" data-n="${id}" data-i="${i}" value="${esc(name)}" placeholder="輸入名稱" aria-label="名稱"><button type="button" class="px" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button><button type="button" class="mvb" data-act="moveitem" data-n="${id}" data-i="${i}">搬到…</button></div>`;
+    return `<span class="chip ${on}" data-nm="${esc(name)}">${esc(name)}${(assets||canData)?`<button type="button" class="cam" data-act="photo" data-pt="item" data-n="${id}" data-i="${i}" aria-label="幫 ${esc(name)} 拍照">${CAM}</button>`:''}<button type="button" class="mvc" data-act="moveitem" data-n="${id}" data-i="${i}" aria-label="把 ${esc(name)} 搬到別的地方">搬</button><button type="button" data-act="delitem" data-n="${id}" data-i="${i}" aria-label="移除 ${esc(name)}">×</button></span>`}).join('')
     :'<span class="empty">還沒記東西</span>'}
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
@@ -207,7 +207,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button>`:''}</div>
-  <p class="lbl">裡面放的東西</p><div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}
+  <p class="lbl">裡面放的東西</p>${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
@@ -215,7 +215,7 @@ function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   ${hasP?`<div class="row"><button type="button" data-act="photo" data-pt="node" data-n="${id}">換照片</button></div>`:''}
   <p class="lbl">這裡的位置</p>${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
   <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div>
-  <p class="lbl">${PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西'}</p><div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}
+  <p class="lbl">${PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西'}</p>${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}
   <div class="row"><button type="button" class="${armed===n.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===n.id?'確定刪除（裡面的也會刪）':(PAR[n.id]?'刪除這個位置':'刪除這個地方')}</button></div></div>`}
 function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
@@ -482,6 +482,13 @@ const lbClose=()=>{$('#lb').hidden=true;$('#lbimg').src='';document.body.classLi
 $('#lbx').addEventListener('click',lbClose);
 $('#lbchg').addEventListener('click',()=>{const lb=$('#lb'),n=lb.dataset.n,i=lb.dataset.i;if(!n)return;lbClose();photoTarget={pt:'item',n,i,name:'',form:null};openSheet()});
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb'||e.target.id==='lbsc')lbClose()});
+
+/* ---------- find inside one list ---------- */
+document.addEventListener('input',e=>{const inp=e.target.closest('.lfind input');if(!inp)return;
+  const box=inp.closest('.lfind'),ch=box.nextElementSibling,t=norm(inp.value).split(/[\s,，、]+/).filter(Boolean);let n=0;
+  if(!ch||!ch.classList.contains('chips'))return;
+  ch.querySelectorAll('[data-nm]').forEach(el=>{const ok=!t.length||t.every(w=>norm(el.dataset.nm).includes(w));el.hidden=!ok;el.classList.toggle('lf-on',ok&&t.length>0);if(ok)n++});
+  box.querySelector('.lf-n').textContent=t.length?(n?`找到 ${n} 樣`:'這裡沒有'):''});
 
 /* ---------- phone storage ---------- */
 let DB=null,installEvt=null;

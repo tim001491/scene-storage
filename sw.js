@@ -1,6 +1,6 @@
 // 離線用：自己網站的檔案先上網拿最新的，沒網路才用存起來的。
 // 去背 AI 的大檔案（程式庫、模型）下載一次就存起來，下次打開不用再等。
-const V = 'scene-v12';
+const V = 'scene-v13';
 const AI_CACHE = 'scene-ai-1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'seg-worker.js', 'seg-core.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
