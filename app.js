@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='22';
+const APPV='23';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -98,7 +98,30 @@ function renderNode(){
 }
 function spotHTML(k,t){const r=k.r;
   const cls=['spot',sel===k.id?'sel':'',(flash.has(k.id)||(t.length&&subHit(k,t)))?'hit':(t.length?'dim':''),opened.has(k.id)?'isopen':''].join(' ');
-  return `<button type="button" class="${cls}" data-spot="${esc(k.id)}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" aria-label="${esc(k.name)}"><span>${esc(k.name)}</span><i class="hd" data-h="1"></i></button>`}
+  return `<button type="button" class="${cls}" data-spot="${esc(k.id)}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" aria-label="${esc(k.name)}">${pieceHTML(k)}<span>${esc(k.name)}</span><i class="hd" data-h="1"></i></button>`}
+/* 會移動的東西：框裡的照片跟著框走，原位置用周圍顏色補起來 */
+const isMv=k=>k.mv===true&&k.src&&k.r&&!isDr(k);
+const sameR=(a,b)=>Math.abs(a.x-b.x)<.15&&Math.abs(a.y-b.y)<.15;
+function pieceHTML(k){if(!isMv(k)||sameR(k.r,k.src))return '';const s=k.src,n=IDX[PAR[k.id]];if(!n)return '';
+  const bx=s.w>=100?0:s.x/(100-s.w)*100,by=s.h>=100?0:s.y/(100-s.h)*100;
+  return `<i class="piece" style="background-image:url('${esc(PU(n.photo))}');background-size:${10000/s.w}% ${10000/s.h}%;background-position:${bx}% ${by}%"></i>`}
+const patchCache=new Map();
+function makePatch(img,s){const W0=img.naturalWidth,H0=img.naturalHeight,sc=Math.min(1,1400/W0),W=Math.round(W0*sc),H=Math.round(H0*sc);
+  const pad=3,x0=Math.max(0,Math.floor(s.x/100*W)-pad),y0=Math.max(0,Math.floor(s.y/100*H)-pad),x1=Math.min(W-1,Math.ceil((s.x+s.w)/100*W)+pad),y1=Math.min(H-1,Math.ceil((s.y+s.h)/100*H)+pad);
+  const bw=x1-x0+1,bh=y1-y0+1,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,px=(x,y,ch)=>d[(clamp(y,0,H-1)*W+clamp(x,0,W-1))*4+ch];
+  const avg=(x,y,ch)=>{let t=0,m=0;for(let i=-2;i<=2;i++){t+=px(x,y+i,ch)+px(x+i,y,ch);m+=2}return t/m};
+  const o=document.createElement('canvas');o.width=bw;o.height=bh;const og=o.getContext('2d'),od=og.createImageData(bw,bh);
+  const L=x0-1,R=x1+1,T=y0-1,B=y1+1;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const gx=x0+x,gy=y0+y,fx=(gx-L)/(R-L),fy=(gy-T)/(B-T),dl=gx-L,dr=R-gx,dt=gy-T,db=B-gy;
+    const wh=1/Math.min(dl,dr),wv=1/Math.min(dt,db),i=(y*bw+x)*4;
+    for(let ch=0;ch<3;ch++){const h=avg(L,gy,ch)*(1-fx)+avg(R,gy,ch)*fx,v=avg(gx,T,ch)*(1-fy)+avg(gx,B,ch)*fy;od.data[i+ch]=(h*wh+v*wv)/(wh+wv)}od.data[i+3]=255}
+  og.putImageData(od,0,0);const o2=document.createElement('canvas');o2.width=bw;o2.height=bh;const g2=o2.getContext('2d');g2.filter='blur(6px)';g2.drawImage(o,0,0);g2.filter='none';
+  return {url:o2.toDataURL('image/jpeg',.85),r:{x:x0/W*100,y:y0/H*100,w:bw/W*100,h:bh/H*100}}}
+function drawPatches(n,img){const box=$('#patches');if(!box)return;const ks=n.kids.filter(k=>isMv(k)&&!sameR(k.r,k.src));
+  box.innerHTML=ks.map(k=>{const key=n.photo.length+'|'+n.photo.slice(-40)+'|'+JSON.stringify(k.src);let p=patchCache.get(key);
+    if(!p){try{p=makePatch(img,k.src);patchCache.set(key,p)}catch(_){return ''}}
+    return `<i class="patch" style="left:${p.r.x}%;top:${p.r.y}%;width:${p.r.w}%;height:${p.r.h}%;background-image:url('${p.url}')"></i>`}).join('')}
 
 /* ---------- drawers ---------- */
 const woodMap=new Map();
@@ -158,9 +181,9 @@ function renderPhoto(){
   const drs=ed?[]:framed.filter(isDr).sort((a,b)=>a.r.y-b.r.y);
   [...opened].forEach(x=>{if(!drs.some(k=>k.id===x))opened.delete(x)});
   const parts=drs.map(k=>drawerParts(k,n.photo,t));
-  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${drs.map(k=>popHTML(k,t)).join('')}</div></div>`;
+  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="patches" id="patches"></div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${drs.map(k=>popHTML(k,t)).join('')}</div></div>`;
   const ph=$('#photo'),img=$('#pimg');photoRO.disconnect();photoRO.observe(ph);setPW(ph);
-  const done=()=>{setPW(ph);sampleWood(n,img);opened.forEach(fitPop)};if(img.complete&&img.naturalWidth)done();else img.addEventListener('load',done,{once:true});
+  const done=()=>{setPW(ph);sampleWood(n,img);drawPatches(n,img);opened.forEach(fitPop)};if(img.complete&&img.naturalWidth)done();else img.addEventListener('load',done,{once:true});
   bindPhoto();
   if(animOpen&&drs.some(k=>k.id===animOpen)){const id=animOpen;animOpen=null;setTimeout(()=>{openDrawer(id);renderPanels()},380)}else animOpen=null;
 }
@@ -236,6 +259,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button>`:''}</div>
   ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
+  ${k.r&&!dr?`<div class="row"><button type="button" class="${isMv(k)?'on':''}" data-act="mvtoggle" data-n="${id}">${isMv(k)?'✓ 照片會跟著框移動（點這裡取消）':'這是會移動的東西（長按拖框，照片跟著走）'}</button>${isMv(k)&&!sameR(k.r,k.src)?`<button type="button" data-act="mvhome" data-n="${id}">放回原位</button>`:''}</div>`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   return `<div class="panel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(n.name)}" aria-label="這個地方的名稱"></div>
@@ -326,6 +350,9 @@ document.addEventListener('click',e=>{
   if(a==='edit'){if(edit||pend){edit=false;pend=null}else{edit=true;sel=null}opened=new Set();renderAll();return}
   if(a==='pull'){toggleDrawer(ds.n);const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='poped'){sel=ds.n;markSel();renderPanels();requestAnimationFrame(()=>{const f=document.querySelector(`#spotpanel .additem[data-n="${CSS.escape(ds.n)}"] input`);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}});return}
+  if(a==='mvtoggle'){const k=IDX[ds.n];if(!k||!k.r)return;const on=!isMv(k);mut(()=>{if(on){k.mv=true;k.src={...k.r}}else{delete k.mv;delete k.src}});
+    note=on?`好了。現在長按「${k.name}」的框拖走，照片會一起搬過去。`:'已取消，框移動時照片不會跟著走。';setStatus();return}
+  if(a==='mvhome'){const k=IDX[ds.n];if(!k||!isMv(k))return;mut(()=>{k.r={...k.r,x:k.src.x,y:k.src.y}});return}
   if(a==='drtoggle'){const k=IDX[ds.n];if(!k)return;const v=!isDr(k);if(!v)opened.delete(k.id);mut(()=>{k.drawer=v});return}
   if(a==='frame'){pend=ds.n;sel=ds.n;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='addkid'){const n=IDX[ds.n];if(!n)return;if(okUrl(n.photo)){edit=true;pend=null;sel=null;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}

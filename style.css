@@ -305,3 +305,8 @@ button:active:not(:disabled){transform:scale(.97)}
 .spot.lift{border:2.5px solid var(--hl);background:rgba(37,99,235,.22);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 3px rgba(37,99,235,.35);transform:scale(1.04);transition:transform .15s,box-shadow .15s;z-index:5}
 .photo.lifting .spot:not(.lift){opacity:.45}
 .photo.lifting .ov{touch-action:none}
+/* v23 會移動的東西 */
+.patches{position:absolute;inset:0;pointer-events:none}
+.patch{position:absolute;background-size:100% 100%;-webkit-mask-image:radial-gradient(ellipse at center,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 70%,transparent 100%)}
+.spot>.piece{position:absolute;inset:0;border-radius:4px;background-repeat:no-repeat;pointer-events:none;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+button.on[data-act="mvtoggle"]{border-color:var(--hl);color:var(--hl);font-weight:700}
