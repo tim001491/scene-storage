@@ -300,3 +300,8 @@ button:active:not(:disabled){transform:scale(.97)}
 .sheet{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .panel{transition:border-color .2s,box-shadow .2s}.panel.focus,.panel.sel{box-shadow:0 0 0 3px rgba(59,130,246,.15),var(--sh)}
 @media(prefers-reduced-motion:reduce){.vin>*,#results .res,.rpl{animation:none}button:active:not(:disabled),.scard:active,.kid:active,.res:active{transform:none}}
+/* v22 長按拖框 */
+.ov .spot{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.spot.lift{border:2.5px solid var(--hl);background:rgba(37,99,235,.22);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 3px rgba(37,99,235,.35);transform:scale(1.04);transition:transform .15s,box-shadow .15s;z-index:5}
+.photo.lifting .spot:not(.lift){opacity:.45}
+.photo.lifting .ov{touch-action:none}

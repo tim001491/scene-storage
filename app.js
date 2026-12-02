@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='21';
+const APPV='22';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -189,6 +189,27 @@ function bindPhoto(){
       const id=nid();sel=id;mut(()=>{IDX[cur].kids.push({id,name:'新位置',r:rr,items:[],kids:[]})});focusName(id);return}
     if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();renderAll();queueSave()}else{renderPanels()}};
   ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);
+  /* 一般模式：長按框框 → 直接拖到新位置 */
+  let lp=null,lpTm=0,eatClick=false;
+  const lpClear=()=>{clearTimeout(lpTm);lp=null};
+  ov.addEventListener('pointerdown',e=>{if(edit||pend||opened.size)return;const sp=e.target.closest('.spot');if(!sp)return;
+    const k=IDX[sp.dataset.spot];if(!k||!k.r)return;const[x,y]=pc(e);
+    lp={k,el:sp,id:e.pointerId,cx:e.clientX,cy:e.clientY,x0:x,y0:y,r0:{...k.r},on:false};
+    lpTm=setTimeout(()=>{if(!lp)return;lp.on=true;lp.snap=JSON.stringify(S);
+      try{ov.setPointerCapture(lp.id)}catch(_){}sp.classList.add('lift');$('#photo').classList.add('lifting');
+      try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}},420)});
+  ov.addEventListener('pointermove',e=>{if(!lp||e.pointerId!==lp.id)return;
+    if(!lp.on){if(Math.hypot(e.clientX-lp.cx,e.clientY-lp.cy)>10)lpClear();return}
+    e.preventDefault();const[x,y]=pc(e),r=lp.k.r;
+    r.x=r1(clamp(lp.r0.x+x-lp.x0,0,100-r.w));r.y=r1(clamp(lp.r0.y+y-lp.y0,0,100-r.h));lp.moved=true;
+    Object.assign(lp.el.style,{left:r.x+'%',top:r.y+'%'})});
+  const lpEnd=()=>{if(!lp)return;const s0=lp;lpClear();if(!s0.on)return;eatClick=true;setTimeout(()=>eatClick=false,400);
+    s0.el.classList.remove('lift');const ph=$('#photo');if(ph)ph.classList.remove('lifting');
+    if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();sel=s0.k.id;note=`已把「${s0.k.name}」移到新位置。放錯可以按「↶ 復原」。`;renderAll();queueSave()}};
+  ov.addEventListener('pointerup',lpEnd);ov.addEventListener('pointercancel',lpEnd);
+  ov.addEventListener('touchmove',e=>{if(lp&&lp.on)e.preventDefault()},{passive:false});
+  ov.addEventListener('contextmenu',e=>{if(e.target.closest('.spot'))e.preventDefault()});
+  ov.addEventListener('click',e=>{if(eatClick){eatClick=false;e.stopPropagation();e.preventDefault()}},true);
 }
 function focusName(id){requestAnimationFrame(()=>{const el=document.querySelector(`.rename[data-n="${CSS.escape(id)}"]`);if(el){el.focus();el.select()}})}
 
@@ -228,7 +249,7 @@ function renderPanels(){
   let tip='';
   if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
   else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框，可以微調或往下複製（一整排抽屜很好用）。</p>';
-  else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下看內容，再點一次就進去看近照。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框看裡面放什麼；再點一次或按「點進去」，就能看近照。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
+  else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下看內容，再點一次就進去看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框看裡面放什麼；再點一次或按「點進去」，就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
   tz.innerHTML=tip;$('#sz').innerHTML=k&&!(edit&&k.r)?spotPanel(k,n,t):'';$('#nz').innerHTML=edit||pend?'':nodePanel(n,t);
 }
 function renderFab(){const f=$('#fab');if(!cur){f.hidden=true;f.innerHTML='';document.body.classList.remove('has-fab');return}
