@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='23';
+const APPV='24';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -14,7 +14,7 @@ const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const HOME='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>';
 const C=window.claude;
 const SC=1.08,PULL=0.42;
-let cur=null,sel=null,edit=false,pend=null,armed=null,hist=[],flash=new Set(),opened=new Set(),animOpen=null,lastOut=[];
+let pendMv=false,cur=null,sel=null,edit=false,pend=null,armed=null,hist=[],flash=new Set(),opened=new Set(),animOpen=null,lastOut=[];
 let art=null,artReady=false,timer=0,dirty=false,busy=false,assets=null,canData=true,photoTarget=null,note='';
 let dict=null,dTarget=null,dBtn=null,dBase='',listening=false;
 let IDX={},PAR={};
@@ -208,6 +208,8 @@ function bindPhoto(){
   });
   const end=()=>{if(!st)return;const s0=st;st=null;
     if(s0.mode==='draw'){s0.el.remove();const r=s0.r;if(!r||r.w<2.5||r.h<2)return;const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
+      if(pend&&IDX[pend]&&pendMv){const id=pend,k=IDX[id];pend=null;pendMv=false;edit=false;sel=id;mut(()=>{k.r=rr;k.src={...rr};k.mv=true});
+        note=`抓到了！現在長按「${k.name}」的框拖走，照片會跟著過去。`;setStatus();return}
       if(pend&&IDX[pend]){const id=pend;pend=null;edit=true;sel=id;mut(()=>{IDX[id].r=rr});focusName(id);return}
       const id=nid();sel=id;mut(()=>{IDX[cur].kids.push({id,name:'新位置',r:rr,items:[],kids:[]})});focusName(id);return}
     if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();renderAll();queueSave()}else{renderPanels()}};
@@ -259,7 +261,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button>`:''}</div>
   ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
-  ${k.r&&!dr?`<div class="row"><button type="button" class="${isMv(k)?'on':''}" data-act="mvtoggle" data-n="${id}">${isMv(k)?'✓ 照片會跟著框移動（點這裡取消）':'這是會移動的東西（長按拖框，照片跟著走）'}</button>${isMv(k)&&!sameR(k.r,k.src)?`<button type="button" data-act="mvhome" data-n="${id}">放回原位</button>`:''}</div>`:''}
+  ${k.r&&!dr?`<div class="row"><button type="button" class="${isMv(k)?'on':''}" data-act="mvtoggle" data-n="${id}">${isMv(k)?'✓ 照片會跟著框移動（點這裡取消）':'這是會移動的東西（在照片上框住它，之後照片跟著框走）'}</button>${isMv(k)?`<button type="button" data-act="mvgrab" data-n="${id}">重新框東西</button>`:''}${isMv(k)&&!sameR(k.r,k.src)?`<button type="button" data-act="mvhome" data-n="${id}">放回原位</button>`:''}</div>`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   return `<div class="panel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(n.name)}" aria-label="這個地方的名稱"></div>
@@ -271,7 +273,8 @@ function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
 function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
   let tip='';
-  if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
+  if(pend&&pendMv)tip=`<p class="tip go">用手指在照片上把「${esc(IDX[pend]?IDX[pend].name:'')}」本人框起來（框緊一點，不要框到太多旁邊的東西）。框好之後，照片就會跟著框移動。</p>`;
+  else if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
   else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框，可以微調或往下複製（一整排抽屜很好用）。</p>';
   else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下看內容，再點一次就進去看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框看裡面放什麼；再點一次或按「點進去」，就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
   tz.innerHTML=tip;$('#sz').innerHTML=k&&!(edit&&k.r)?spotPanel(k,n,t):'';$('#nz').innerHTML=edit||pend?'':nodePanel(n,t);
@@ -350,8 +353,9 @@ document.addEventListener('click',e=>{
   if(a==='edit'){if(edit||pend){edit=false;pend=null}else{edit=true;sel=null}opened=new Set();renderAll();return}
   if(a==='pull'){toggleDrawer(ds.n);const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='poped'){sel=ds.n;markSel();renderPanels();requestAnimationFrame(()=>{const f=document.querySelector(`#spotpanel .additem[data-n="${CSS.escape(ds.n)}"] input`);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}});return}
-  if(a==='mvtoggle'){const k=IDX[ds.n];if(!k||!k.r)return;const on=!isMv(k);mut(()=>{if(on){k.mv=true;k.src={...k.r}}else{delete k.mv;delete k.src}});
-    note=on?`好了。現在長按「${k.name}」的框拖走，照片會一起搬過去。`:'已取消，框移動時照片不會跟著走。';setStatus();return}
+  if(a==='mvtoggle'||a==='mvgrab'){const k=IDX[ds.n];if(!k||!k.r)return;
+    if(a==='mvtoggle'&&isMv(k)){mut(()=>{delete k.mv;delete k.src});note='已取消，框移動時照片不會跟著走。';setStatus();return}
+    pend=k.id;pendMv=true;sel=k.id;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='mvhome'){const k=IDX[ds.n];if(!k||!isMv(k))return;mut(()=>{k.r={...k.r,x:k.src.x,y:k.src.y}});return}
   if(a==='drtoggle'){const k=IDX[ds.n];if(!k)return;const v=!isDr(k);if(!v)opened.delete(k.id);mut(()=>{k.drawer=v});return}
   if(a==='frame'){pend=ds.n;sel=ds.n;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
