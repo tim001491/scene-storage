@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='24';
+const APPV='25';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -100,7 +100,7 @@ function spotHTML(k,t){const r=k.r;
   const cls=['spot',sel===k.id?'sel':'',(flash.has(k.id)||(t.length&&subHit(k,t)))?'hit':(t.length?'dim':''),opened.has(k.id)?'isopen':''].join(' ');
   return `<button type="button" class="${cls}" data-spot="${esc(k.id)}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%" aria-label="${esc(k.name)}">${pieceHTML(k)}<span>${esc(k.name)}</span><i class="hd" data-h="1"></i></button>`}
 /* 會移動的東西：框裡的照片跟著框走，原位置用周圍顏色補起來 */
-const isMv=k=>k.mv===true&&k.src&&k.r&&!isDr(k);
+const isMv=k=>k.mv===true&&k.mvv===2&&k.src&&k.r&&!isDr(k);
 const sameR=(a,b)=>Math.abs(a.x-b.x)<.15&&Math.abs(a.y-b.y)<.15;
 function pieceHTML(k){if(!isMv(k)||sameR(k.r,k.src))return '';const s=k.src,n=IDX[PAR[k.id]];if(!n)return '';
   const bx=s.w>=100?0:s.x/(100-s.w)*100,by=s.h>=100?0:s.y/(100-s.h)*100;
@@ -181,7 +181,7 @@ function renderPhoto(){
   const drs=ed?[]:framed.filter(isDr).sort((a,b)=>a.r.y-b.r.y);
   [...opened].forEach(x=>{if(!drs.some(k=>k.id===x))opened.delete(x)});
   const parts=drs.map(k=>drawerParts(k,n.photo,t));
-  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="patches" id="patches"></div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${drs.map(k=>popHTML(k,t)).join('')}</div></div>`;
+  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="patches" id="patches"></div>${pend&&pendMv&&IDX[pend]?`<div class="pbanner">👆 用手指在照片上框住「${esc(IDX[pend].name)}」本人</div>`:''}<div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${drs.map(k=>popHTML(k,t)).join('')}</div></div>`;
   const ph=$('#photo'),img=$('#pimg');photoRO.disconnect();photoRO.observe(ph);setPW(ph);
   const done=()=>{setPW(ph);sampleWood(n,img);drawPatches(n,img);opened.forEach(fitPop)};if(img.complete&&img.naturalWidth)done();else img.addEventListener('load',done,{once:true});
   bindPhoto();
@@ -208,7 +208,7 @@ function bindPhoto(){
   });
   const end=()=>{if(!st)return;const s0=st;st=null;
     if(s0.mode==='draw'){s0.el.remove();const r=s0.r;if(!r||r.w<2.5||r.h<2)return;const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
-      if(pend&&IDX[pend]&&pendMv){const id=pend,k=IDX[id];pend=null;pendMv=false;edit=false;sel=id;mut(()=>{k.r=rr;k.src={...rr};k.mv=true});
+      if(pend&&IDX[pend]&&pendMv){const id=pend,k=IDX[id];pend=null;pendMv=false;edit=false;sel=id;mut(()=>{k.r=rr;k.src={...rr};k.mv=true;k.mvv=2});
         note=`抓到了！現在長按「${k.name}」的框拖走，照片會跟著過去。`;setStatus();return}
       if(pend&&IDX[pend]){const id=pend;pend=null;edit=true;sel=id;mut(()=>{IDX[id].r=rr});focusName(id);return}
       const id=nid();sel=id;mut(()=>{IDX[cur].kids.push({id,name:'新位置',r:rr,items:[],kids:[]})});focusName(id);return}
@@ -354,7 +354,7 @@ document.addEventListener('click',e=>{
   if(a==='pull'){toggleDrawer(ds.n);const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='poped'){sel=ds.n;markSel();renderPanels();requestAnimationFrame(()=>{const f=document.querySelector(`#spotpanel .additem[data-n="${CSS.escape(ds.n)}"] input`);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}});return}
   if(a==='mvtoggle'||a==='mvgrab'){const k=IDX[ds.n];if(!k||!k.r)return;
-    if(a==='mvtoggle'&&isMv(k)){mut(()=>{delete k.mv;delete k.src});note='已取消，框移動時照片不會跟著走。';setStatus();return}
+    if(a==='mvtoggle'&&isMv(k)){mut(()=>{delete k.mv;delete k.src;delete k.mvv});note='已取消，框移動時照片不會跟著走。';setStatus();return}
     pend=k.id;pendMv=true;sel=k.id;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='mvhome'){const k=IDX[ds.n];if(!k||!isMv(k))return;mut(()=>{k.r={...k.r,x:k.src.x,y:k.src.y}});return}
   if(a==='drtoggle'){const k=IDX[ds.n];if(!k)return;const v=!isDr(k);if(!v)opened.delete(k.id);mut(()=>{k.drawer=v});return}
@@ -600,7 +600,7 @@ async function restoreBackup(file){
     S=o.state;cur=null;sel=null;opened=new Set();flash=new Set();note='已從備份還原。';renderAll();await save()}
   catch(_){note='這個檔案不是實景收納的備份檔。';setStatus()}}
 $('#rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreBackup(f)});
-function setStatus(){$('#status').textContent=note||(!DB?'讀取中…':dirty?'儲存中…':'已存在這支手機裡。')}
+function setStatus(){$('#status').textContent=note||(!DB?'讀取中…':dirty?'儲存中…':'已存在這支手機裡。')+'（v'+APPV+'）'}
 
 /* ---------- voice (Chrome) ---------- */
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
