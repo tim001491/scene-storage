@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='20';
+const APPV='21';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -235,7 +235,13 @@ function renderFab(){const f=$('#fab');if(!cur){f.hidden=true;f.innerHTML='';doc
   const p=PAR[cur]&&IDX[PAR[cur]];
   f.innerHTML=`<button type="button" class="back" data-act="back" aria-label="回到上一頁"><span aria-hidden="true">←</span><span class="bn">上一頁</span></button><button type="button" class="home" data-act="home">${HOME}<span>首頁</span></button>`;
   f.hidden=false;document.body.classList.add('has-fab')}
-function renderAll(){reindex();renderRecent();renderResults();renderCrumb();cur?renderNode():renderHome();renderFab();setStatus()}
+let lastCur;
+function renderAll(){reindex();renderRecent();renderResults();renderCrumb();cur?renderNode():renderHome();renderFab();setStatus();
+  if(lastCur!==undefined&&lastCur!==cur){const m=$('#main');m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin')}lastCur=cur}
+/* ---------- tap ripple on buttons ---------- */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.closest('#photo')||b.classList.contains('spot'))return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,sp=document.createElement('span');sp.className='rpl';
+  sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.classList.add('rph');b.appendChild(sp);setTimeout(()=>sp.remove(),600)},{passive:true});
 
 /* ---------- edits ---------- */
 function mut(fn){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();fn();armed=null;note='';renderAll();queueSave()}
