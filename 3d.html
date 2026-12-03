@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D 房間模型｜實景收納</title>
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="3d.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+</head><body>
+<header class="band top"><div class="wrap">
+  <a class="back3d" href="./">← 回收納</a>
+  <h1>3D 房間模型</h1>
+  <p class="sub">放入用 KIRI Engine 掃描的模型，在模型上點一下，標出每個箱子、抽屜。之後搜尋東西，畫面會自己轉過去。</p>
+  <div class="search"><input id="q" type="search" placeholder="找什麼？例如：膠帶" autocomplete="off" enterkeyhint="search"></div>
+  <div id="res3"></div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="mtabs" id="mtabs"></div>
+  <div class="stage3" id="stage">
+    <model-viewer id="mv" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.6" exposure="1" min-camera-orbit="auto auto 0.05m" max-field-of-view="auto" alt="房間 3D 模型"></model-viewer>
+    <div class="empty3" id="empty"><b>還沒有模型</b><span>按下面「匯入模型」，選 KIRI Engine 匯出的 .glb 檔</span></div>
+    <p class="addhint" id="addhint" hidden>點模型上的箱子位置，放一個標記</p>
+    <div class="load3" id="load" hidden><i class="spin"></i><span>模型載入中…</span></div>
+  </div>
+  <div class="row tb3">
+    <button type="button" id="addmk" class="edit">＋ 加標記</button>
+    <button type="button" id="reset">看全部</button>
+    <button type="button" id="imp" class="pri">匯入模型</button>
+  </div>
+  <section id="info"></section>
+  <div class="panel">
+    <p class="lbl" style="margin-top:0">怎麼用</p>
+    <ol class="how">
+      <li>在 KIRI Engine 掃描完成後，按「Export / 匯出」，格式選 <b>GLB</b>，存到手機。</li>
+      <li>回到這裡按「匯入模型」，選那個 .glb 檔。</li>
+      <li>按「＋ 加標記」，點模型上的箱子，選它是收納頁裡的哪個框。</li>
+      <li>以後在上面搜尋東西，畫面會轉到那個箱子，標記會亮起來。</li>
+    </ol>
+    <p class="tip">模型存在這支手機裡，不會包含在「備份到手機」的備份檔，原本的 .glb 檔請自己留著。</p>
+    <div class="row"><button type="button" id="delmodel" class="danger" hidden>刪除這個模型</button></div>
+  </div>
+  <p id="status" class="status"></p>
+</div></main>
+<input type="file" id="gfile" accept=".glb,model/gltf-binary,application/octet-stream" hidden>
+<div class="sheet" id="pick" hidden><div class="sh-box pk-box">
+  <b>這個標記是哪裡？</b>
+  <input id="pkq" type="search" placeholder="搜尋框的名稱" autocomplete="off">
+  <div class="pk-list" id="pklist"></div>
+  <p class="lbl">收納頁沒有的話，自己打名字：</p>
+  <div class="pk-own"><input id="pkname" placeholder="例如：2樓 藍色箱子"><button type="button" class="pri" id="pkok">用這個名字</button></div>
+  <button type="button" id="pkno">取消</button>
+</div></div>
+<script src="3d.js"></script>
+</body></html>
