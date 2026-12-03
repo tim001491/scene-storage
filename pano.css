@@ -27,3 +27,17 @@
 
 .btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;text-decoration:none;font-weight:700;background:var(--hl);color:var(--on-hl)}
 .misslink{display:block;background:#fff;color:#111;text-decoration:none;padding:8px 12px;border-radius:10px;font-size:14px}
+.plist{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.plist:empty{display:none}
+.pcard{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:54px;padding:8px 14px;text-align:left}
+.pcard b{font-size:15px}.pcard small{font-size:12px;color:var(--mute);font-weight:400}
+.pcard.on{background:var(--hl);color:var(--on-hl);border-color:var(--hl)}
+.pcard.on small{color:inherit;opacity:.85}
+.pcard.pnew{justify-content:center;border-style:dashed}
+.np-places{display:flex;flex-wrap:wrap;gap:8px}
+.np-places button{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.np-places button small{font-size:12px;color:var(--mute);font-weight:400}
+.np-places button.on{background:var(--hl);color:var(--on-hl);border-color:var(--hl)}
+.np-places button.on small{color:inherit}
+select.pname{appearance:auto}
+.pcard small{white-space:nowrap}

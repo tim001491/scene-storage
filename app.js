@@ -88,7 +88,8 @@ function renderHome(){const t=terms();
   $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div><div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span><em class="lp">長按可刪除</em></button>`).join('')}
   <button type="button" class="scard new" data-act="newscene">＋ 拍一個新地方</button></div>
   <p class="tip">${S.scenes.length?'一個地方拍一張，例如「衣櫃那面牆」「書桌」「床頭櫃」。拍好後在照片上框出每個櫃子、抽屜。':'第一次用？有備份檔的話，按下面「從備份還原」，之前記的東西和照片就會回來。'}</p>
-  <a class="go3d" href="pano.html"><b>🧭 360° 房間實景</b><span>站在房間中間轉一圈拍照，用手指或轉手機看整個房間，在實景上標出箱子</span></a>
+  <div class="go3d pv-home"><b>🧭 360° 房間實景</b><span>${PLIST.length?`已經有 ${PLIST.length} 個實景，不同地方、不同時間可以各拍一個`:'站在房間中間轉一圈拍照，用手指或轉手機看整個房間，在實景上標出箱子'}</span>
+    <div class="pv-chips">${PLIST.map(p=>`<a href="pano.html?pano=${encodeURIComponent(p.id)}">${esc(p.name)}<small>${esc(p.when)}</small></a>`).join('')}<a class="pv-new" href="pano.html?new=1">＋ 拍新的實景</a></div></div>
   <div class="panel"><p class="lbl" style="margin-top:0">資料存在這支手機裡，換手機或清除資料前記得先備份。</p><div class="row"><button type="button" data-act="backup">備份到手機</button><button type="button" class="${armed==='restore'?'danger arm':''}" data-act="restore">${armed==='restore'?'再按一次選備份檔（會取代目前資料）':'從備份還原'}</button>${installEvt?'<button type="button" class="pri" data-act="install">安裝到手機桌面</button>':''}</div></div>`}
 function renderNode(){
   const n=IDX[cur];if(!n){cur=null;return renderHome()}
@@ -582,12 +583,13 @@ function micClick(btn,input,append){if(!SRc)return;if(rec){try{rec.stop()}catch(
   try{rec.start()}catch(_){rec=null;btn.classList.remove('live')}}
 
 /* 360° 實景的標記（只讀 scene-pano），用來在地方頁顯示「在實景裡看」 */
-let PMK=new Set();
+let PMK=new Set(),PLIST=[];
+const pdate=t=>{if(!t)return'';const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 function loadPanoMarks(){return new Promise(res=>{let r;try{r=indexedDB.open('scene-pano',1)}catch(_){return res()}
   r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('shots'))d.createObjectStore('shots')};
   r.onerror=()=>res();
   r.onsuccess=()=>{const d=r.result;try{const q=d.transaction('kv','readonly').objectStore('kv').get('list');
-    q.onsuccess=()=>{d.close();const s=new Set();try{(JSON.parse(q.result||'[]')||[]).forEach(p=>(p.marks||[]).forEach(k=>{if(k&&k.node)s.add(k.node)}))}catch(_){}PMK=s;res()};q.onerror=()=>{d.close();res()}}catch(_){d.close();res()}}})}
+    q.onsuccess=()=>{d.close();const s=new Set(),L=[];try{(JSON.parse(q.result||'[]')||[]).forEach(p=>{if(!p||!p.id)return;L.push({id:p.id,name:String(p.name||'實景'),when:pdate(p.at||parseInt(String(p.id).slice(0,8),36))});(p.marks||[]).forEach(k=>{if(k&&k.node)s.add(k.node)})})}catch(_){}PMK=s;PLIST=L;res()};q.onerror=()=>{d.close();res()}}catch(_){d.close();res()}}})}
 function panoFor(id){if(!id)return false;let k=id;while(k){if(PMK.has(k))return true;k=PAR[k]}
   const w=n=>PMK.has(n.id)||n.kids.some(w);return IDX[id]?w(IDX[id]):false}
 async function boot(){
@@ -597,7 +599,7 @@ async function boot(){
   await loadPanoMarks();renderAll();
   const op=new URLSearchParams(location.search).get('open');
   if(op&&IDX[op]){goResult({path:pathTo(op)});history.replaceState(null,'',location.pathname)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPanoMarks().then(()=>{if(cur)renderAll()})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPanoMarks().then(()=>renderAll())});
 renderAll();boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

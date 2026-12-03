@@ -135,7 +135,17 @@ function fly(k){if(gyro.on)setGyro(false);const d=k.d;let y1=Math.atan2(-d[0],-d
   anim={t0:performance.now(),ms:700,y0:view.yaw,y1,p0:view.pitch,p1:clamp(p1,-1.4,1.4),f0:view.fov,f1:55}}
 
 /* ---------- 畫面 ---------- */
-function renderTabs(){$('#mtabs').innerHTML=PANOS.length>1?PANOS.map(p=>`<button type="button" data-pano="${esc(p.id)}" class="${p.id===curId?'on':''}">${esc(p.name)}</button>`).join(''):''}
+const pAt=p=>p.at||parseInt(String(p.id).slice(0,8),36)||0;
+function pWhen(p){const t=pAt(p);if(!t)return'';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`}
+const placeName=p=>p.place&&IDX[p.place]?IDX[p.place].name:'';
+function renderTabs(){if(!PANOS.length){$('#mtabs').innerHTML='';return}
+  // 同一個地方的放在一起，新的在前面
+  const order=[...PANOS].sort((a,b)=>(placeName(a)||'~').localeCompare(placeName(b)||'~','zh-Hant')||pAt(b)-pAt(a));
+  $('#mtabs').innerHTML=order.map(p=>`<button type="button" data-pano="${esc(p.id)}" class="pcard ${p.id===curId?'on':''}"><b>${esc(p.name)}</b><small>${placeName(p)&&placeName(p)!==p.name?esc(placeName(p))+'・':''}${esc(pWhen(p))}・${p.marks.length} 個標記</small></button>`).join('')
+    +`<button type="button" class="pcard pnew" data-act="newpano">＋ 拍新的實景</button>`}
+function renderPlaces(){const sel=$('#pplace'),p=cur();if(!p)return;
+  sel.innerHTML='<option value="">（不指定）</option>'+SCENES.map(n=>`<option value="${esc(n.id)}">${esc(n.name||'未命名')}</option>`).join('');
+  sel.value=p.place&&IDX[p.place]?p.place:'';$('#pwhen').textContent='拍攝時間：'+pWhen(p)+`（${p.shots.length} 張照片）`}
 function renderBtns(){const p=cur();
   $('#addmk').disabled=!p;$('#gyro').disabled=!p;
   $('#addmk').classList.toggle('on',adding);$('#addmk').textContent=adding?'完成':'＋ 標記';
@@ -150,7 +160,7 @@ function renderInfo(){const p=cur(),k=p&&p.marks.find(x=>x.id===selMk);
     <div class="row">${n?`<a class="btnlink pri" href="./?open=${encodeURIComponent(k.node)}">📷 看照片和框框</a>`:''}<button type="button" data-act="fly">轉過去看</button><button type="button" data-act="relink">改成別的框</button><button type="button" class="danger" data-act="delmk">刪除標記</button></div></div>`}
 function renderAll(){const p=cur();renderTabs();renderBtns();
   $('#empty').hidden=!!p;$('#setp').hidden=!p;stage.classList.toggle('noimg',!p);dirty=true;
-  if(p){$('#pname').value=p.name;$('#fovs').value=p.fovS||1}
+  if(p){$('#pname').value=p.name;$('#fovs').value=p.fovS||1;renderPlaces()}
   renderMarks();renderInfo();renderResults();status()}
 async function showPano(id){curId=id;selMk=null;pendingPt=null;adding=false;const p=cur();
   try{if(p)localStorage.setItem('scene-pano-cur',p.id)}catch(_){}
@@ -186,6 +196,15 @@ function commitPick(node,label){const p=cur();if(!p||!pendingPt)return closePick
   if(pendingPt.relink){const k=p.marks.find(x=>x.id===pendingPt.relink);if(k){k.node=node;k.label=label}}
   else{const k={id:nid(),d:pendingPt.d,node,label};p.marks.push(k);selMk=k.id}
   pendingPt=null;$('#pick').hidden=true;saveList();renderAll()}
+
+/* ---------- 新實景：先選地方 ---------- */
+let NEWP={name:'',place:null};
+function openNew(){NEWP={name:'',place:null};$('#npname').value='';
+  $('#npplaces').innerHTML=SCENES.length?SCENES.map(n=>{const c=PANOS.filter(p=>p.place===n.id).length;return `<button type="button" data-np="${esc(n.id)}">${esc(n.name||'未命名')}${c?`<small>已有 ${c} 個</small>`:''}</button>`}).join(''):'<p class="tip" style="margin:0">收納頁還沒有地方，直接在下面打名稱就好。</p>';
+  $('#newp').hidden=false}
+function pickNewPlace(id){NEWP.place=id;$('#npplaces').querySelectorAll('[data-np]').forEach(b=>b.classList.toggle('on',b.dataset.np===id));
+  const n=IDX[id];if(n){const c=PANOS.filter(p=>p.place===id).length;$('#npname').value=(n.name||'未命名')+(c?` ${c+1}`:'')}}
+function goNew(){NEWP.name=$('#npname').value.trim().slice(0,30);$('#newp').hidden=true;openCap()}
 
 /* ---------- 拍 360° ---------- */
 const RINGS=[{p:0,n:12,r:4},{p:45,n:8,r:3},{p:-45,n:8,r:3},{p:85,n:1,r:2},{p:-85,n:1,r:2}];
@@ -250,14 +269,17 @@ async function takeShot(t){C.busy=true;const v=$('#vid'),q=ORI.q.toArray();
   C.busy=false;C.ref=null;capTick()}
 async function finishCap(){const shots=C.shots.slice();closeCap();
   if(!shots.length){status('沒有拍到照片。');return}
-  const p={id:nid(),name:`實景 ${PANOS.length+1}`,shots,fovS:1,marks:[]};PANOS.push(p);await saveList();
+  const p={id:nid(),name:NEWP.name||`實景 ${PANOS.length+1}`,place:NEWP.place&&IDX[NEWP.place]?NEWP.place:null,at:Date.now(),shots,fovS:1,marks:[]};NEWP={name:'',place:null};PANOS.push(p);await saveList();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  await showPano(p.id);status(`拍好了 ${shots.length} 張。可以在下面幫它取名字。`)}
+  await showPano(p.id);status(`「${p.name}」拍好了 ${shots.length} 張。上面可以切換不同的實景。`)}
 async function cancelCap(){if(C.shots.length&&!confirm(`已經拍了 ${C.shots.length} 張，要放棄嗎？`))return;const ids=C.shots.map(s=>s.id);closeCap();delShots(ids)}
 
 /* ---------- 按鈕 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=cur();
-  if(b.id==='shoot')return openCap();
+  if(b.id==='shoot'||b.dataset.act==='newpano')return openNew();
+  if(b.dataset.np){pickNewPlace(b.dataset.np);return}
+  if(b.id==='npgo')return goNew();
+  if(b.id==='npno'){$('#newp').hidden=true;return}
   if(b.id==='capok')return finishCap();
   if(b.id==='capx')return cancelCap();
   if(b.id==='addmk'){adding=!adding;if(adding&&gyro.on)setGyro(false);renderBtns();return}
@@ -276,6 +298,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.act==='delmk'&&k){if(!confirm(`刪除「${markLabel(k)}」這個標記？`))return;p.marks=p.marks.filter(x=>x.id!==k.id);selMk=null;saveList();renderAll();return}
 });
 $('#pick').addEventListener('click',e=>{if(e.target.id==='pick')closePick()});
+$('#newp').addEventListener('click',e=>{if(e.target.id==='newp')$('#newp').hidden=true});
+$('#pplace').addEventListener('change',()=>{const p=cur();if(!p)return;p.place=$('#pplace').value||null;saveList();renderTabs()});
 $('#pkq').addEventListener('input',drawPick);
 $('#pname').addEventListener('change',()=>{const p=cur();if(!p)return;p.name=$('#pname').value.trim().slice(0,30)||p.name;saveList();renderTabs()});
 $('#fovs').addEventListener('input',()=>{const p=cur();if(!p)return;p.fovS=+$('#fovs').value;rescale()});
@@ -299,8 +323,11 @@ async function goNode(id){const f=findMark(id);if(!f){status('這個地方還沒
   catch(_){status('這個瀏覽器不能存資料，請用 Chrome 開。')}
   const st=await readMain();SCENES=st&&Array.isArray(st.scenes)?st.scenes:[];indexMain();
   let want=null;try{want=localStorage.getItem('scene-pano-cur')}catch(_){}
+  const U0=new URLSearchParams(location.search);if(U0.get('pano'))want=U0.get('pano');
   await showPano(PANOS.some(p=>p.id===want)?want:(PANOS[0]?PANOS[0].id:null));
   const U=new URLSearchParams(location.search),q=U.get('q');if(q){$('#q').value=q;renderResults()}
   const want2=U.get('node');if(want2)goNode(want2);
+  if(U.get('new'))openNew();
+  if(U.get('pano')||U.get('new'))history.replaceState(null,'',location.pathname);
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

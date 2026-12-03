@@ -12,11 +12,11 @@
   <div id="res3"></div>
 </div></header>
 <main class="band"><div class="wrap">
-  <div class="mtabs" id="mtabs"></div>
+  <div class="plist" id="mtabs"></div>
   <div class="row tb3 tbtop">
     <button type="button" id="addmk" class="edit">＋ 標記</button>
     <button type="button" id="gyro">📱 轉手機</button>
-    <button type="button" id="shoot" class="pri">📷 拍實景</button>
+    <button type="button" id="shoot" class="pri">📷 新實景</button>
   </div>
   <div class="stage3 pstage noimg" id="stage">
     <div id="gl" class="gl"></div>
@@ -30,6 +30,9 @@
   <div class="panel" id="setp" hidden>
     <p class="lbl" style="margin-top:0">這個實景的名稱</p>
     <input id="pname" class="pname" maxlength="30">
+    <p class="lbl">屬於哪個地方</p>
+    <select id="pplace" class="pname"></select>
+    <p class="tip" id="pwhen"></p>
     <p class="lbl">接縫對不齊時，拉這個調整</p>
     <input type="range" id="fovs" min="0.8" max="1.25" step="0.01" value="1" class="fovs">
     <div class="row"><button type="button" id="delpano" class="danger">刪除這個實景</button></div>
@@ -56,6 +59,15 @@
   <p class="cap-tip" id="captip">把圓圈對準白點，拿穩就會自動拍</p>
   <div class="cap-flash" id="flash"></div>
 </div>
+
+<div class="sheet" id="newp" hidden><div class="sh-box pk-box">
+  <b>這次要拍哪裡？</b>
+  <p class="tip" style="margin:0">同一個地方可以拍很多次（例如整理前、整理後），會用日期分開。</p>
+  <div class="np-places" id="npplaces"></div>
+  <p class="lbl">名稱</p>
+  <input id="npname" class="pname" maxlength="30" placeholder="例如：2樓房間">
+  <div class="row"><button type="button" class="pri" id="npgo">📷 開始拍</button><button type="button" id="npno">取消</button></div>
+</div></div>
 
 <div class="sheet" id="pick" hidden><div class="sh-box pk-box">
   <b>這個標記是哪裡？</b>
