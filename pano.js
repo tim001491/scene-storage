@@ -147,7 +147,7 @@ function renderInfo(){const p=cur(),k=p&&p.marks.find(x=>x.id===selMk);
   $('#info').innerHTML=`<div class="panel focus"><p class="iname"><b>${esc(markLabel(k))}</b></p>
     <p class="ipath">${n?esc(pathName(k.node)):(k.node?'收納頁裡找不到這個框了（可能被刪掉）':'自己命名的標記')}</p>
     ${n?(items.length?`<ul class="ilist3">${items.map(i=>`<li class="${t.length&&t.every(w=>norm(i).includes(w))?'hit':''}">${esc(i)}</li>`).join('')}</ul>`:'<p class="tip">這裡還沒記東西，到收納頁幫它記。</p>'):''}
-    <div class="row"><button type="button" data-act="fly">轉過去看</button><button type="button" data-act="relink">改成別的框</button><button type="button" class="danger" data-act="delmk">刪除標記</button></div></div>`}
+    <div class="row">${n?`<a class="btnlink pri" href="./?open=${encodeURIComponent(k.node)}">📷 看照片和框框</a>`:''}<button type="button" data-act="fly">轉過去看</button><button type="button" data-act="relink">改成別的框</button><button type="button" class="danger" data-act="delmk">刪除標記</button></div></div>`}
 function renderAll(){const p=cur();renderTabs();renderBtns();
   $('#empty').hidden=!!p;$('#setp').hidden=!p;stage.classList.toggle('noimg',!p);dirty=true;
   if(p){$('#pname').value=p.name;$('#fovs').value=p.fovS||1}
@@ -168,7 +168,7 @@ function renderResults(){const t=terms(),box=$('#res3');hits=new Set();
     if(found.length||hitTxt(markLabel(k),t)){hits.add(k.id);out.push({k,found});if(n){const w=x=>{covered.add(x.id);x.kids.forEach(w)};w(n)}}});
   const miss=[];Object.keys(IDX).forEach(id=>{if(!covered.has(id)&&IDX[id].items.some(i=>hitTxt(nm(i),t)))miss.push(id)});
   box.innerHTML=out.map(o=>`<button type="button" data-goto="${esc(o.k.id)}">📍 ${esc(markLabel(o.k))}<small>${o.found.length?esc(o.found.slice(0,4).join('、')):'名稱符合'}</small></button>`).join('')
-    +(miss.length?`<p>還沒在實景上標記的：${miss.slice(0,4).map(id=>esc(pathName(id))).join('；')}</p>`:'')
+    +(miss.length?`<p>還沒在實景上標記的（點一下看照片）：</p>${miss.slice(0,4).map(id=>`<a class="misslink" href="./?open=${encodeURIComponent(id)}">📷 ${esc(pathName(id))}</a>`).join('')}`:'')
     +(!out.length&&!miss.length?'<p>找不到這樣東西。</p>':'');
   $('#labels').querySelectorAll('.mk').forEach(b=>b.classList.toggle('hit',hits.has(b.dataset.mk)))}
 let st=0;
@@ -282,6 +282,16 @@ $('#fovs').addEventListener('input',()=>{const p=cur();if(!p)return;p.fovS=+$('#
 $('#fovs').addEventListener('change',saveList);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('#cap').hidden&&!C.shots.length)closeCap()});
 
+/* ---------- 從收納頁跳過來：找最接近的標記 ---------- */
+function isUnder(a,b){let k=a;while(k){if(k===b)return true;k=PAR[k]}return false}
+function findMark(id){let best=null;
+  PANOS.forEach(p=>p.marks.forEach(k=>{if(!k.node)return;let sc=null;
+    if(k.node===id)sc=0;else if(isUnder(id,k.node))sc=1;else if(isUnder(k.node,id))sc=2;
+    if(sc!=null&&(!best||sc<best.sc))best={p,k,sc}}));return best}
+async function goNode(id){const f=findMark(id);if(!f){status('這個地方還沒在實景上標記。');return}
+  if(f.p.id!==curId)await showPano(f.p.id);selMk=f.k.id;hits=new Set([f.k.id]);renderMarks();renderInfo();
+  setTimeout(()=>{fly(f.k);stage.scrollIntoView({behavior:'smooth',block:'center'})},300)}
+
 /* ---------- 開始 ---------- */
 (async()=>{
   try{DB=await openDB();const s=await tx('kv','readonly',st=>st.get('list'));const a=JSON.parse(s||'[]');
@@ -290,6 +300,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('#cap')
   const st=await readMain();SCENES=st&&Array.isArray(st.scenes)?st.scenes:[];indexMain();
   let want=null;try{want=localStorage.getItem('scene-pano-cur')}catch(_){}
   await showPano(PANOS.some(p=>p.id===want)?want:(PANOS[0]?PANOS[0].id:null));
-  const q=new URLSearchParams(location.search).get('q');if(q){$('#q').value=q;renderResults()}
+  const U=new URLSearchParams(location.search),q=U.get('q');if(q){$('#q').value=q;renderResults()}
+  const want2=U.get('node');if(want2)goNode(want2);
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

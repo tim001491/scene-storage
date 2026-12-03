@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='28';
+const APPV='30';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -94,7 +94,7 @@ function renderNode(){
   const n=IDX[cur];if(!n){cur=null;return renderHome()}
   if(sel&&!(IDX[sel]&&PAR[sel]===n.id))sel=null;
   const hasP=okUrl(n.photo);
-  $('#main').innerHTML=`<div class="bar"><h2>${esc(n.name)}</h2><div class="tools">${undoBtn()}${hasP?`<button type="button" class="edit ${edit||pend?'on':''}" data-act="edit">${edit||pend?'完成框框':'框框模式'}</button>`:''}</div></div><div id="pz"></div><div id="tz"></div><div id="sz"></div><div id="nz"></div>`;
+  $('#main').innerHTML=`<div class="bar"><h2>${esc(n.name)}</h2><div class="tools">${panoFor(sel||cur)?`<a class="pano-go" href="pano.html?node=${encodeURIComponent(sel||cur)}">🧭 實景</a>`:''}${undoBtn()}${hasP?`<button type="button" class="edit ${edit||pend?'on':''}" data-act="edit">${edit||pend?'完成框框':'框框模式'}</button>`:''}</div></div><div id="pz"></div><div id="tz"></div><div id="sz"></div><div id="nz"></div>`;
   renderPhoto();renderPanels();
 }
 function spotHTML(k,t){const r=k.r;
@@ -581,11 +581,23 @@ function micClick(btn,input,append){if(!SRc)return;if(rec){try{rec.stop()}catch(
   rec.onend=()=>{btn.classList.remove('live');rec=null};rec.onerror=()=>{};
   try{rec.start()}catch(_){rec=null;btn.classList.remove('live')}}
 
+/* 360° 實景的標記（只讀 scene-pano），用來在地方頁顯示「在實景裡看」 */
+let PMK=new Set();
+function loadPanoMarks(){return new Promise(res=>{let r;try{r=indexedDB.open('scene-pano',1)}catch(_){return res()}
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('shots'))d.createObjectStore('shots')};
+  r.onerror=()=>res();
+  r.onsuccess=()=>{const d=r.result;try{const q=d.transaction('kv','readonly').objectStore('kv').get('list');
+    q.onsuccess=()=>{d.close();const s=new Set();try{(JSON.parse(q.result||'[]')||[]).forEach(p=>(p.marks||[]).forEach(k=>{if(k&&k.node)s.add(k.node)}))}catch(_){}PMK=s;res()};q.onerror=()=>{d.close();res()}}catch(_){d.close();res()}}})}
+function panoFor(id){if(!id)return false;let k=id;while(k){if(PMK.has(k))return true;k=PAR[k]}
+  const w=n=>PMK.has(n.id)||n.kids.some(w);return IDX[id]?w(IDX[id]):false}
 async function boot(){
   try{DB=await idb();const st=await kvGet('state');if(st){const o=JSON.parse(st);if(o&&Array.isArray(o.scenes))S=o}await loadPhotos();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
   catch(_){note='這個瀏覽器不能存資料，請用 Chrome 開。'}
-  renderAll()}
+  await loadPanoMarks();renderAll();
+  const op=new URLSearchParams(location.search).get('open');
+  if(op&&IDX[op]){goResult({path:pathTo(op)});history.replaceState(null,'',location.pathname)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPanoMarks().then(()=>{if(cur)renderAll()})});
 renderAll();boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
