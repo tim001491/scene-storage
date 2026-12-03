@@ -13,18 +13,19 @@
 </div></header>
 <main class="band"><div class="wrap">
   <div class="mtabs" id="mtabs"></div>
-  <div class="stage3 pstage" id="stage">
-    <div id="gl" class="gl"></div>
-    <div id="labels" class="labels"></div>
-    <div class="empty3" id="empty"><b>還沒有實景</b><span>按下面「📷 拍實景」，站在房間中間轉一圈</span></div>
-    <p class="addhint" id="addhint" hidden>點實景上的箱子，放一個標記</p>
-    <div class="load3" id="load" hidden><i class="spin"></i><span>載入中…</span></div>
-  </div>
-  <div class="row tb3">
+  <div class="row tb3 tbtop">
     <button type="button" id="addmk" class="edit">＋ 標記</button>
     <button type="button" id="gyro">📱 轉手機</button>
     <button type="button" id="shoot" class="pri">📷 拍實景</button>
   </div>
+  <div class="stage3 pstage noimg" id="stage">
+    <div id="gl" class="gl"></div>
+    <div id="labels" class="labels"></div>
+    <div class="empty3" id="empty"><b>還沒有實景</b><span>按上面「📷 拍實景」，站在房間中間轉一圈</span></div>
+    <p class="addhint" id="addhint" hidden>點實景上的箱子，放一個標記</p>
+    <div class="load3" id="load" hidden><i class="spin"></i><span>載入中…</span></div>
+  </div>
+  <p class="swipehint">實景上：左右滑轉方向，兩指縮放。要上下捲動頁面，請滑實景外面。</p>
   <section id="info"></section>
   <div class="panel" id="setp" hidden>
     <p class="lbl" style="margin-top:0">這個實景的名稱</p>

@@ -149,7 +149,7 @@ function renderInfo(){const p=cur(),k=p&&p.marks.find(x=>x.id===selMk);
     ${n?(items.length?`<ul class="ilist3">${items.map(i=>`<li class="${t.length&&t.every(w=>norm(i).includes(w))?'hit':''}">${esc(i)}</li>`).join('')}</ul>`:'<p class="tip">這裡還沒記東西，到收納頁幫它記。</p>'):''}
     <div class="row"><button type="button" data-act="fly">轉過去看</button><button type="button" data-act="relink">改成別的框</button><button type="button" class="danger" data-act="delmk">刪除標記</button></div></div>`}
 function renderAll(){const p=cur();renderTabs();renderBtns();
-  $('#empty').hidden=!!p;$('#setp').hidden=!p;
+  $('#empty').hidden=!!p;$('#setp').hidden=!p;stage.classList.toggle('noimg',!p);dirty=true;
   if(p){$('#pname').value=p.name;$('#fovs').value=p.fovS||1}
   renderMarks();renderInfo();renderResults();status()}
 async function showPano(id){curId=id;selMk=null;pendingPt=null;adding=false;const p=cur();
