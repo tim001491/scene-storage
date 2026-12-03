@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='27';
+const APPV='28';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -88,7 +88,7 @@ function renderHome(){const t=terms();
   $('#main').innerHTML=`<div class="bar"><h2>我的地方</h2><div class="tools">${undoBtn()}</div></div><div class="grid">${S.scenes.map(n=>`<button type="button" class="scard ${t.length&&subHit(n,t)?'hit':''}" data-go="${esc(n.id)}"><div class="im" ${thumb(n)?`style="background-image:url('${esc(PU(thumb(n)))}')"`:''}>${thumb(n)?'':'還沒拍照'}</div><b>${esc(n.name)}</b><span>${n.kids.length} 個位置・${countAll(n)} 樣東西</span><em class="lp">長按可刪除</em></button>`).join('')}
   <button type="button" class="scard new" data-act="newscene">＋ 拍一個新地方</button></div>
   <p class="tip">${S.scenes.length?'一個地方拍一張，例如「衣櫃那面牆」「書桌」「床頭櫃」。拍好後在照片上框出每個櫃子、抽屜。':'第一次用？有備份檔的話，按下面「從備份還原」，之前記的東西和照片就會回來。'}</p>
-  <a class="go3d" href="3d.html"><b>🧊 3D 房間模型</b><span>放入 KIRI Engine 掃描的 .glb 檔，在模型上標出箱子</span></a>
+  <a class="go3d" href="pano.html"><b>🧭 360° 房間實景</b><span>站在房間中間轉一圈拍照，用手指或轉手機看整個房間，在實景上標出箱子</span></a>
   <div class="panel"><p class="lbl" style="margin-top:0">資料存在這支手機裡，換手機或清除資料前記得先備份。</p><div class="row"><button type="button" data-act="backup">備份到手機</button><button type="button" class="${armed==='restore'?'danger arm':''}" data-act="restore">${armed==='restore'?'再按一次選備份檔（會取代目前資料）':'從備份還原'}</button>${installEvt?'<button type="button" class="pri" data-act="install">安裝到手機桌面</button>':''}</div></div>`}
 function renderNode(){
   const n=IDX[cur];if(!n){cur=null;return renderHome()}

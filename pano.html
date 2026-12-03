@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>360° 房間實景｜實景收納</title>
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="3d.css"><link rel="stylesheet" href="pano.css">
+</head><body>
+<header class="band top"><div class="wrap">
+  <a class="back3d" href="./">← 回收納</a>
+  <h1>360° 房間實景</h1>
+  <p class="sub">站在房間中間，用這個網頁轉一圈拍照，就能用手指或轉手機看整個房間。在實景上標出箱子，搜尋東西時畫面會自己轉過去。</p>
+  <div class="search"><input id="q" type="search" placeholder="找什麼？例如：膠帶" autocomplete="off" enterkeyhint="search"></div>
+  <div id="res3"></div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="mtabs" id="mtabs"></div>
+  <div class="stage3 pstage" id="stage">
+    <div id="gl" class="gl"></div>
+    <div id="labels" class="labels"></div>
+    <div class="empty3" id="empty"><b>還沒有實景</b><span>按下面「📷 拍實景」，站在房間中間轉一圈</span></div>
+    <p class="addhint" id="addhint" hidden>點實景上的箱子，放一個標記</p>
+    <div class="load3" id="load" hidden><i class="spin"></i><span>載入中…</span></div>
+  </div>
+  <div class="row tb3">
+    <button type="button" id="addmk" class="edit">＋ 標記</button>
+    <button type="button" id="gyro">📱 轉手機</button>
+    <button type="button" id="shoot" class="pri">📷 拍實景</button>
+  </div>
+  <section id="info"></section>
+  <div class="panel" id="setp" hidden>
+    <p class="lbl" style="margin-top:0">這個實景的名稱</p>
+    <input id="pname" class="pname" maxlength="30">
+    <p class="lbl">接縫對不齊時，拉這個調整</p>
+    <input type="range" id="fovs" min="0.8" max="1.25" step="0.01" value="1" class="fovs">
+    <div class="row"><button type="button" id="delpano" class="danger">刪除這個實景</button></div>
+  </div>
+  <div class="panel">
+    <p class="lbl" style="margin-top:0">怎麼拍比較好</p>
+    <ol class="how">
+      <li>站在房間正中間，打開燈。拍的時候<b>腳不要移動</b>，只轉身體和手機。</li>
+      <li>手機直拿，把中間的圓圈對準白點，拿穩一下就會自動拍。</li>
+      <li>先拍一圈平的，再拍往上、往下的。不想拍完全部，也可以中途按「完成」。</li>
+      <li>拍完後按「＋ 加標記」，點實景上的箱子，選它是收納頁裡的哪個框。</li>
+    </ol>
+    <p class="tip">實景照片存在這支手機裡，不會包含在「備份到手機」的備份檔。</p>
+    <p class="tip">已經有 KIRI Engine 掃描的 .glb 模型？<a href="3d.html">到 3D 模型頁</a></p>
+  </div>
+  <p id="status" class="status"></p>
+</div></main>
+
+<div class="cap" id="cap" hidden>
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div class="cross"><i></i></div>
+  <div class="cap-top"><button type="button" id="capx" aria-label="取消">✕</button><b id="capn">0 / 0</b><button type="button" id="capok" class="pri">完成</button></div>
+  <p class="cap-tip" id="captip">把圓圈對準白點，拿穩就會自動拍</p>
+  <div class="cap-flash" id="flash"></div>
+</div>
+
+<div class="sheet" id="pick" hidden><div class="sh-box pk-box">
+  <b>這個標記是哪裡？</b>
+  <input id="pkq" type="search" placeholder="搜尋框的名稱" autocomplete="off">
+  <div class="pk-list" id="pklist"></div>
+  <p class="lbl">收納頁沒有的話，自己打名字：</p>
+  <div class="pk-own"><input id="pkname" placeholder="例如：2樓 藍色箱子"><button type="button" class="pri" id="pkok">用這個名字</button></div>
+  <button type="button" id="pkno">取消</button>
+</div></div>
+<script type="module" src="pano.js"></script>
+</body></html>
