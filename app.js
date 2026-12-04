@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='32';
+const APPV='33';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -30,7 +30,7 @@ const q$=(s,id)=>document.querySelector(`${s}[data-id="${CSS.escape(id)}"]`);
 const TSP='電电線线機机絲丝鉗钳帶带膠胶紙纸書书筆笔記记讀读計计鑰钥錢钱證证藥药劑剂發发髮发說说櫃柜屜屉層层褲裤襪袜圍围頭头數数據据遙遥燈灯開开關关備备錘锤釘钉繩绳鎖锁鏈链鍊链錶表鐘钟鏡镜濕湿廁厕衛卫簽签創创貼贴醫医療疗體体溫温熱热風风車车駕驾護护帳帐賬帐账帐單单約约銀银盤盘腦脑鍵键標标顯显網网視视頻频攝摄響响適适轉转換换蓋盖鍋锅鏟铲壺壶葉叶鹽盐醬酱麵面餅饼乾干幹干維维鈣钙魚鱼傘伞襯衬內内墊垫簾帘門门積积圖图運运動动夾夹飾饰項项環环妝妆紅红黃黄藍蓝綠绿長长舊旧籃篮側侧邊边後后裡里裏里條条東东買买賣卖務务費费資资報报雜杂誌志曆历歷历儲储納纳鐵铁銅铜鋁铝鋼钢彈弹齒齿輪轮軸轴們们個个這这麼么沒没還还過过時时間间問问題题學学習习課课試试錄录腳脚臉脸膚肤髒脏淨净潔洁衝冲沖冲臺台檯台颱台隻只係系繫系餘余穀谷鬆松鬥斗闆板範范準准製制幾几鈕钮釦扣鬍胡綁绑紮扎傳传輸输碼码號号寫写畫画壓压縮缩廚厨櫥橱樓楼牆墙籠笼寵宠糧粮飼饲貓猫鳥鸟處处貨货幣币紀纪獎奖盃杯冊册臥卧廳厅陽阳鑽钻鋸锯錐锥鑿凿噴喷燙烫縫缝針针鈔钞補补繃绷濾滤霧雾蟲虫滅灭驅驱蠟蜡燭烛種种澆浇擴扩聲声憶忆裝装聯联當当兒儿寶宝嬰婴戲戏鬧闹鑷镊銼锉鋤锄鏽锈鐮镰紗纱綿绵絨绒緞缎縐绉綢绸織织繡绣鈴铃鍾钟壞坏雙双對对張张塊块閥阀龍龙點点錫锡銹锈彎弯閘闸軟软頂顶滾滚槍枪螢萤';const TS={};for(let i=0;i+1<TSP.length;i+=2)TS[TSP[i]]=TSP[i+1];
 const norm=s=>{let o='';for(const ch of String(s).toLowerCase())o+=TS[ch]||ch;return o};
 
-$('#app').innerHTML=`<header class="band top"><div class="wrap"><div class="hero"><div class="hero-t"><h1>實景收納</h1><p class="sub">拍下房間的實景，框出櫃子、抽屜。之後打字或用說的，抽屜就會自己拉開給你看。</p></div><img class="hero-img" src="hero.svg" alt="" width="240" height="200"></div>
+$('#app').innerHTML=`<header class="band top"><div class="wrap"><div class="hero"><div class="hero-t"><h1>實景收納</h1><p class="sub">拍下房間的實景，框出櫃子、抽屜。之後打字或用說的，抽屜就會自己拉開給你看。</p></div></div>
 <div class="search"><input id="q" type="search" placeholder="找什麼？例如：螺絲" autocomplete="off" enterkeyhint="search"><button id="mic" class="mic" type="button" aria-label="語音輸入">${MIC}</button></div><div id="recent"></div><div id="results"></div></div></header>
 <main class="band"><div class="wrap"><nav class="crumb" id="crumb"></nav><section id="main"></section><p id="status" class="status"></p></div></main>
 <nav class="fab" id="fab" hidden aria-label="回到上一層或首頁"></nav>

@@ -366,3 +366,15 @@ body{background:
 .pe{color:var(--mute)}
 .pa button{background:#EEF6F3;color:var(--ink)}
 .status{color:#8A958F}
+
+/* ===== v33 標頭照片：上方是整理好的明亮桌面照片，往下淡入米白，標題和搜尋框在下面 ===== */
+.top{position:relative;padding-top:calc(46vw + 4px);background:
+  linear-gradient(180deg,rgba(247,245,240,0) 0,rgba(247,245,240,0) 30vw,rgba(247,245,240,.85) 46vw,#F7F5F0 54vw),
+  url(hero-photo-sm.webp) center top/100% auto no-repeat,#F7F5F0;border-bottom:1px solid var(--line)}
+.top .hero{margin-top:-14px}
+.top h1{text-shadow:0 1px 0 rgba(255,255,255,.8)}
+@media (min-width:600px){
+  .top{padding-top:250px;background:
+    linear-gradient(180deg,rgba(247,245,240,0) 0,rgba(247,245,240,0) 150px,rgba(247,245,240,.88) 250px,#F7F5F0 300px),
+    url(hero-photo.webp) center 38%/cover no-repeat,#F7F5F0}
+}
