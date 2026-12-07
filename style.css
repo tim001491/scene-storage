@@ -378,3 +378,4 @@ body{background:
     linear-gradient(180deg,rgba(247,245,240,0) 0,rgba(247,245,240,0) 150px,rgba(247,245,240,.88) 250px,#F7F5F0 300px),
     url(hero-photo.webp) center 38%/cover no-repeat,#F7F5F0}
 }
+.nudge .done{width:100%;margin-top:6px}

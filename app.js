@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='33';
+const APPV='34';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -230,7 +230,7 @@ function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{
 function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">拖框移動、拉右下角白點改大小，或用下面按鈕微調。</p>
   <div class="ng"><span>位置</span><button type="button" data-nudge="x,-0.5" aria-label="往左">←</button><button type="button" data-nudge="x,0.5" aria-label="往右">→</button><button type="button" data-nudge="y,-0.5" aria-label="往上">↑</button><button type="button" data-nudge="y,0.5" aria-label="往下">↓</button>
   <span>大小</span><button type="button" data-nudge="w,-0.5">窄</button><button type="button" data-nudge="w,0.5">寬</button><button type="button" data-nudge="h,-0.5">矮</button><button type="button" data-nudge="h,0.5">高</button></div>
-  <div class="row"><button type="button" data-act="dup" data-dir="down">往下複製一個</button><button type="button" data-act="dup" data-dir="right">往右複製一個</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div></div>`}
+  <div class="row"><button type="button" data-act="dup" data-dir="down">往下複製一個</button><button type="button" data-act="dup" data-dir="right">往右複製一個</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
 function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(parent.photo);
   const fr=k.r?'':(hasPP?`<button type="button" class="pri" data-act="frame" data-n="${id}">在照片上框出位置</button>`:'');
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
@@ -258,8 +258,21 @@ function renderFab(){const f=$('#fab');if(!cur){f.hidden=true;f.innerHTML='';doc
   const p=PAR[cur]&&IDX[PAR[cur]];
   f.innerHTML=`<button type="button" class="back" data-act="back" aria-label="回到上一頁"><span aria-hidden="true">←</span><span class="bn">上一頁</span></button><button type="button" class="home" data-act="home">${HOME}<span>首頁</span></button>`;
   f.hidden=false;document.body.classList.add('has-fab')}
+function goBack(){const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
+  if(sel){sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();const c=$('#crumb');window.scrollTo({top:c?Math.max(0,c.getBoundingClientRect().top+scrollY-8):0,behavior:'smooth'});return}
+  if(edit||pend){edit=false;pend=null;armed=null;opened=new Set();renderAll();return}
+  if(!cur)return;
+  const from=cur,p=PAR[cur]||null;cur=p;sel=p&&IDX[from]&&IDX[from].r?from:null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();
+  const c=$('#crumb');if(c)window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+scrollY-8),behavior:'smooth'})}
+/* 手機的「返回」手勢／返回鍵：在 App 裡面時先回上一頁，不會直接跳出 */
+let guard=false;
+function syncGuard(){if((cur||sel||edit||pend)&&!guard){try{history.pushState({ss:1},'');guard=true}catch(_){}}}
+window.addEventListener('popstate',()=>{guard=false;
+  const open=[...document.querySelectorAll('.sheet,.bged,#lb')].find(x=>!x.hidden);
+  if(open){if(open.id==='lb'&&typeof lbClose==='function')lbClose();else{const no=open.querySelector('[data-pick="no"],#delno,[data-bg="cancel"],.mv-x,[data-mv="x"]');if(no)no.click();else open.hidden=true}syncGuard();return}
+  if(cur||sel||edit||pend){goBack();syncGuard()}});
 let lastCur;
-function renderAll(){reindex();renderRecent();renderResults();renderCrumb();cur?renderNode():renderHome();renderFab();setStatus();
+function renderAll(){reindex();renderRecent();renderResults();renderCrumb();cur?renderNode():renderHome();renderFab();setStatus();syncGuard();
   if(lastCur!==undefined&&lastCur!==cur){const m=$('#main');m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin')}lastCur=cur}
 /* ---------- tap ripple on buttons ---------- */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.closest('#photo')||b.classList.contains('spot'))return;
@@ -318,9 +331,7 @@ document.addEventListener('click',e=>{
   if(a==='restore'){if(S.scenes.length&&armed!=='restore'){armed='restore';renderHome();return}armed=null;renderHome();$('#rfile').click();return}
   if(a==='install'){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;if(!cur)renderHome()})}return}
   if(a==='home'){cur=null;sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();window.scrollTo({top:0,behavior:'smooth'});return}
-  if(a==='back'&&sel){sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();const c=$('#crumb');window.scrollTo({top:c?Math.max(0,c.getBoundingClientRect().top+scrollY-8):0,behavior:'smooth'});return}
-  if(a==='back'){const from=cur,p=PAR[cur]||null;cur=p;sel=p&&IDX[from]&&IDX[from].r?from:null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();
-    const c=$('#crumb');if(c)window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+scrollY-8),behavior:'smooth'});return}
+  if(a==='back'){goBack();return}
   if(a==='undo'){if(!hist.length)return;S=JSON.parse(hist.pop());reindex();if(cur&&!IDX[cur])cur=null;if(sel&&!IDX[sel])sel=null;if(pend&&!IDX[pend])pend=null;
     opened=new Set([...opened].filter(x=>IDX[x]));armed=null;note='已復原上一步。';renderAll();queueSave();return}
   if(a==='newscene'){const id=nid();mut(()=>{S.scenes.push({id,name:'新地方',items:[],kids:[]})});cur=id;sel=null;renderAll();photoTarget={pt:'node',n:id};openSheet();return}
@@ -354,8 +365,12 @@ document.addEventListener('change',e=>{
   else if(el.classList.contains('iname')&&IDX[ds.n]){const it=IDX[ds.n].items[+ds.i];if(it&&typeof it==='object'&&it.name!==v)mut(()=>{it.name=v})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('rename'))e.target.blur()});
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type!=='file')document.body.classList.add('typing')});
-document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'&&a.type!=='file'))document.body.classList.remove('typing')},60)});
+/* 只有鍵盤真的跳出來時才把「上一頁」藏起來；鍵盤收起就馬上出現 */
+const kbOpen=()=>{const v=window.visualViewport;return !!v&&v.height<window.innerHeight*0.78};
+function syncTyping(){const a=document.activeElement,inp=a&&a.tagName==='INPUT'&&a.type!=='file';document.body.classList.toggle('typing',!!inp&&kbOpen())}
+document.addEventListener('focusin',()=>setTimeout(syncTyping,300));
+document.addEventListener('focusout',()=>setTimeout(syncTyping,60));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',syncTyping);
 function onSearch(){flash=new Set();renderRecent();renderResults();cur?renderNode():renderHome()}
 $('#q').addEventListener('input',onSearch);
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&lastOut.length){e.preventDefault();goResult(lastOut[0])}});
