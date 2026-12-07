@@ -381,3 +381,7 @@ body{background:
 .nudge .done{width:100%;margin-top:6px}
 /* 框框名稱太長時自動換行，整個字都看得到，不再變成「電動…」 */
 .spot>span{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-all;overflow-wrap:anywhere;max-width:calc(100% - 6px);padding:1px 6px}
+/* 一般框框（不是抽屜）點了也跳出小視窗：不用等抽屜動畫，框框保持亮起來 */
+.pop.nd.open{transition:opacity .2s,transform .2s,visibility 0s}
+.photo.dopen .spot.popon{opacity:1;border:2.5px solid var(--hl);background:rgba(13,148,136,.18)}
+.photo.dopen .spot.popon>span{background:var(--hl);color:var(--on-hl)}

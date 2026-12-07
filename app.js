@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='38';
+const APPV='39';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -73,7 +73,7 @@ function goResult(r){
   else if(j===p.length-1){cur=p[j].id;sel=null}
   else{cur=p[j].id;sel=p[j+1].id}
   flash=new Set(p.map(n=>n.id));opened=new Set();
-  const k=sel&&IDX[sel];animOpen=k&&k.r&&isDr(k)&&okUrl(IDX[cur].photo)?sel:null;
+  const k=sel&&IDX[sel];animOpen=k&&k.r&&okUrl(IDX[cur].photo)?sel:null;
   edit=false;pend=null;armed=null;$('#q').blur();renderAll();
   requestAnimationFrame(()=>{const el=$('#crumb');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 }
@@ -129,7 +129,7 @@ function drawerParts(k,photo,t){const r=k.r,op=opened.has(k.id),id=esc(k.id),pk=
     `<div class="dfront ${op?'open':''}" data-id="${id}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%;${bs};--pull:calc(var(--pw) * ${pk})${wd?`;--wt:${shade(wd,1.12)}`:''}"></div>`]}
 function popHTML(k,t){const r=k.r,op=opened.has(k.id),id=esc(k.id),cx=clamp(r.x+r.w/2,24,76);
   const its=k.items.map(i=>{const p=phOf(i),on=hit(nm(i),t)?' on':'';return p?`<span class="pi${on}"><i style="background-image:url('${esc(PU(p))}')"></i>${esc(nm(i))}</span>`:`<span class="pt${on}">${esc(nm(i))}</span>`}).join('');
-  return `<div class="pop ${op?'open':''} up" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-r.y).toFixed(2)}%">
+  return `<div class="pop ${op?'open':''}${isDr(k)?'':' nd'} up" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-r.y).toFixed(2)}%">
     ${okUrl(k.photo)?`<button type="button" class="pimg" data-go="${id}" style="background-image:url('${esc(PU(k.photo))}')" aria-label="看「${esc(k.name)}」裡面的照片"></button>`:''}
     <div class="pb"><b>${esc(k.name)}</b><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
     <div class="pa"><button type="button" data-act="poped" data-n="${id}">記東西</button><button type="button" data-go="${id}">進去看 →</button></div></div></div>`}
@@ -143,7 +143,7 @@ function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!p
   pop.classList.toggle('up',up);pop.classList.toggle('dn',!up);
   if(up){pop.style.top='';pop.style.bottom=(H-top+10)+'px'}else{pop.style.bottom='';pop.style.top=Math.max(4,Math.min(bot+10,H-h-4))+'px'}}
 function setDrawerDom(id,open){['.cav','.dfront','.pop'].forEach(s=>{const el=q$(s,id);if(el)el.classList.toggle('open',open)});
-  const sp=document.querySelector(`.spot[data-spot="${CSS.escape(id)}"]`);if(sp)sp.classList.toggle('isopen',open);
+  const sp=document.querySelector(`.spot[data-spot="${CSS.escape(id)}"]`),k=IDX[id];if(sp)sp.classList.toggle(k&&!isDr(k)?'popon':'isopen',open);
   const ph=$('#photo');if(ph)ph.classList.toggle('dopen',opened.size>0)}
 function openDrawer(id){[...opened].forEach(x=>{if(x!==id){opened.delete(x);setDrawerDom(x,false)}});opened.add(id);fitPop(id);setDrawerDom(id,true)}
 function closeDrawers(){[...opened].forEach(x=>{opened.delete(x);setDrawerDom(x,false)})}
@@ -158,13 +158,14 @@ function renderPhoto(){
   if(!okUrl(n.photo)){pz.innerHTML=`<div class="nophoto"><b>這裡還沒有照片</b><span>拍一張照片，就能在上面框出櫃子、抽屜的位置。</span><button type="button" class="pri" data-act="photo" data-pt="node" data-n="${esc(n.id)}">拍照片</button></div>`;return}
   const ed=edit||!!pend,framed=n.kids.filter(x=>x.r);
   const drs=ed?[]:framed.filter(isDr).sort((a,b)=>a.r.y-b.r.y);
-  [...opened].forEach(x=>{if(!drs.some(k=>k.id===x))opened.delete(x)});
+  const pops=ed?[]:framed;
+  [...opened].forEach(x=>{if(!pops.some(k=>k.id===x))opened.delete(x)});
   const parts=drs.map(k=>drawerParts(k,n.photo,t));
-  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${drs.map(k=>popHTML(k,t)).join('')}</div></div>`;
+  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${pops.map(k=>popHTML(k,t)).join('')}</div></div>`;
   const ph=$('#photo'),img=$('#pimg');photoRO.disconnect();photoRO.observe(ph);setPW(ph);
   const done=()=>{setPW(ph);sampleWood(n,img);opened.forEach(fitPop)};if(img.complete&&img.naturalWidth)done();else img.addEventListener('load',done,{once:true});
   bindPhoto();
-  if(animOpen&&drs.some(k=>k.id===animOpen)){const id=animOpen;animOpen=null;setTimeout(()=>{openDrawer(id);renderPanels()},380)}else animOpen=null;
+  if(animOpen&&pops.some(k=>k.id===animOpen)){const id=animOpen;animOpen=null;setTimeout(()=>{openDrawer(id);renderPanels()},380)}else animOpen=null;
 }
 function bindPhoto(){
   const ov=$('#ov');if(!ov)return;let st=null;
@@ -315,9 +316,7 @@ document.addEventListener('click',e=>{
   if(b.classList.contains('res')){const r=lastOut[+ds.r];if(r)goResult(r);return}
   if(ds.go!==undefined){cur=ds.go||null;sel=null;edit=false;pend=null;armed=null;flash=new Set();opened=new Set();renderAll();const c=$('#crumb');if(c)window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+scrollY-8),behavior:'smooth'});return}
   if(ds.spot){if(edit||pend)return;const id=ds.spot,k=IDX[id];if(!k)return;
-    if(isDr(k)){toggleDrawer(id);return}
-    if(sel===id){cur=id;sel=null;flash=new Set();opened=new Set();renderAll();return}
-    sel=id;armed=null;markSel();renderPanels();requestAnimationFrame(()=>{const p=$('#spotpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'})});return}
+    toggleDrawer(id);return}
   if(ds.sel){if(!IDX[ds.sel])return;sel=ds.sel;armed=null;renderAll();requestAnimationFrame(()=>{const p=$('#spotpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'center'})});return}
   if(ds.nudge){const k=IDX[sel];if(!k||!k.r)return;const[key,dv]=ds.nudge.split(','),d=+dv;
     mut(()=>{const r=k.r;if(key==='x')r.x=r1(clamp(r.x+d,0,100-r.w));else if(key==='y')r.y=r1(clamp(r.y+d,0,100-r.h));else if(key==='w')r.w=r1(clamp(r.w+d,2,100-r.x));else r.h=r1(clamp(r.h+d,2,100-r.y))});return}
