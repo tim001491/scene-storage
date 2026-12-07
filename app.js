@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='40';
+const APPV='41';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -244,8 +244,8 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   return `<div class="panel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(n.name)}" aria-label="這個地方的名稱"></div>
   ${hasP?`<div class="row"><button type="button" data-act="photo" data-pt="node" data-n="${id}">換照片</button></div>`:''}
-  <div class="ilist ${COL.has('k:'+n.id)&&!(t.length&&n.kids.some(c=>subHit(c,t)))?'col':''}"><div class="ihead"><p class="lbl">這裡的位置${n.kids.length?`（${n.kids.length} 個）`:''}</p><button type="button" class="fold" data-act="fold" data-n="k:${id}"><span class="f-c">收起 ▲</span><span class="f-o">展開 ▼</span></button></div><div class="ibody">${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
-  <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div></div></div>
+  ${PAR[n.id]&&!n.kids.length?'':`<div class="ilist ${COL.has('k:'+n.id)&&!(t.length&&n.kids.some(c=>subHit(c,t)))?'col':''}"><div class="ihead"><p class="lbl">這裡的位置${n.kids.length?`（${n.kids.length} 個）`:''}</p><button type="button" class="fold" data-act="fold" data-n="k:${id}"><span class="f-c">收起 ▲</span><span class="f-o">展開 ▼</span></button></div><div class="ibody">${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
+  <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div></div></div>`}
   ${!PAR[n.id]&&!n.items.length?'':`${foldHead(n,t,PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西')}<div class="ibody">${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}</div></div>`}
   <div class="row"><button type="button" class="${armed===n.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===n.id?'確定刪除（裡面的也會刪）':(PAR[n.id]?'刪除這個位置':'刪除這個地方')}</button></div></div>`}
 function renderPanels(){
