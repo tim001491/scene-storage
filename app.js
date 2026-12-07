@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='39';
+const APPV='40';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -155,6 +155,7 @@ const photoRO=new ResizeObserver(es=>{for(const e of es)setPW(e.target);opened.f
 function setPW(el){const w=el.clientWidth;if(w)el.style.setProperty('--pw',w+'px')}
 function renderPhoto(){
   const n=IDX[cur],pz=$('#pz');if(!n||!pz)return;const t=terms();
+  if(!okUrl(n.photo)&&PAR[n.id]){pz.innerHTML='';return}
   if(!okUrl(n.photo)){pz.innerHTML=`<div class="nophoto"><b>這裡還沒有照片</b><span>拍一張照片，就能在上面框出櫃子、抽屜的位置。</span><button type="button" class="pri" data-act="photo" data-pt="node" data-n="${esc(n.id)}">拍照片</button></div>`;return}
   const ed=edit||!!pend,framed=n.kids.filter(x=>x.r);
   const drs=ed?[]:framed.filter(isDr).sort((a,b)=>a.r.y-b.r.y);
@@ -252,7 +253,7 @@ function renderPanels(){
   let tip='';
   if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
   else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框，可以微調大小和位置。</p>';
-  else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下看內容，再點一次就進去看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框看裡面放什麼；再點一次或按「點進去」，就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
+  else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下會跳出小視窗，按「進去看」看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框會跳出小視窗看裡面放什麼，按「進去看」就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
   tz.innerHTML=tip;$('#sz').innerHTML=k&&!(edit&&k.r)?spotPanel(k,n,t):'';$('#nz').innerHTML=edit||pend?'':nodePanel(n,t);
 }
 function renderFab(){const f=$('#fab');if(!cur){f.hidden=true;f.innerHTML='';document.body.classList.remove('has-fab');return}
