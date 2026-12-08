@@ -395,6 +395,7 @@ function popRename(id,v){closeDrawers();sel=null;const k=IDX[id];
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-pnmok]');if(!b)return;e.preventDefault();e.stopPropagation();
   const inp=b.parentElement.querySelector('input.rename');const v=inp?inp.value.trim():'';pnmDone=true;setTimeout(()=>pnmDone=false,300);
   if(inp)inp.blur();popRename(b.dataset.pnmok,v)},true);
+document.addEventListener('click',e=>{if(pnmDone){e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('change',e=>{
   const el=e.target,v=el.value.trim(),ds=el.dataset;
   if(el.classList.contains('rename')&&el.closest('.pop')){if(pnmDone)return;pnmDone=true;setTimeout(()=>pnmDone=false,300);popRename(ds.n,v);return}
