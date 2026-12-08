@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='42';
+const APPV='43';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -233,12 +233,12 @@ function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="
   <div class="sz">${[['x','左右'],['y','上下'],['w','寬'],['h','高']].map(([key,lb])=>`<label class="szr"><span>${lb}</span><input type="range" min="0" max="100" step="0.5" value="${k.r[key]}" data-szr="${key}" aria-label="${lb}"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${k.r[key]}" data-szn="${key}" aria-label="${lb}數字"></label>`).join('')}</div>
   <div class="ng"><span>位置</span><button type="button" data-nudge="x,-0.5" aria-label="往左">←</button><button type="button" data-nudge="x,0.5" aria-label="往右">→</button><button type="button" data-nudge="y,-0.5" aria-label="往上">↑</button><button type="button" data-nudge="y,0.5" aria-label="往下">↓</button>
   <span>大小</span><button type="button" data-nudge="w,-0.5">窄</button><button type="button" data-nudge="w,0.5">寬</button><button type="button" data-nudge="h,-0.5">矮</button><button type="button" data-nudge="h,0.5">高</button></div>
-  <div class="row"><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
+  <div class="row"><button type="button" data-act="dup" data-dir="auto">⧉ 複製一樣大小的框</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
 function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(parent.photo);
   const fr=k.r?'':(hasPP?`<button type="button" class="pri" data-act="frame" data-n="${id}">在照片上框出位置</button>`:'');
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
-  <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button><button type="button" data-act="adjust" data-n="${id}">調大小</button>`:''}</div>
+  <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button><button type="button" data-act="adjust" data-n="${id}">調大小</button><button type="button" data-act="dup" data-dir="auto" data-src="${id}">複製框</button>`:''}</div>
   ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
@@ -345,10 +345,14 @@ document.addEventListener('click',e=>{
   if(a==='frame'){pend=ds.n;sel=ds.n;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='addkid'){const n=IDX[ds.n];if(!n)return;if(okUrl(n.photo)){edit=true;pend=null;sel=null;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
     const id=nid();sel=id;mut(()=>{n.kids.push({id,name:'新位置',items:[],kids:[]})});focusName(id);return}
-  if(a==='dup'){const k=IDX[sel],p=IDX[cur];if(!k||!k.r||!p)return;const r=k.r,down=ds.dir==='down';
-    const nr=down?{x:r.x,y:r1(clamp(r.y+r.h,0,100-r.h)),w:r.w,h:r.h}:{x:r1(clamp(r.x+r.w,0,100-r.w)),y:r.y,w:r.w,h:r.h};
+  if(a==='dup'){if(ds.src&&IDX[ds.src])sel=ds.src;const k=IDX[sel],p=IDX[cur];if(!k||!k.r||!p)return;const r=k.r,down=ds.dir==='down';
+    let nr;if(ds.dir==='auto'){const g=1;
+      if(r.x+r.w*2+g<=100)nr={x:r1(r.x+r.w+g),y:r.y};else if(r.x-r.w-g>=0)nr={x:r1(r.x-r.w-g),y:r.y};
+      else if(r.y+r.h*2+g<=100)nr={x:r.x,y:r1(r.y+r.h+g)};else if(r.y-r.h-g>=0)nr={x:r.x,y:r1(r.y-r.h-g)};
+      else nr={x:r1(clamp(r.x+4,0,100-r.w)),y:r1(clamp(r.y+4,0,100-r.h))};nr.w=r.w;nr.h=r.h}
+    else nr=down?{x:r.x,y:r1(clamp(r.y+r.h,0,100-r.h)),w:r.w,h:r.h}:{x:r1(clamp(r.x+r.w,0,100-r.w)),y:r.y,w:r.w,h:r.h};
     const id=nid(),o={id,name:nextName(k.name,p.kids),r:nr,items:[],kids:[]};if(k.drawer!==undefined)o.drawer=k.drawer;
-    sel=id;mut(()=>{p.kids.push(o)});return}
+    sel=id;edit=true;pend=null;opened=new Set();mut(()=>{p.kids.push(o)});note='已複製一個一樣大小的框，可以拖到要的位置，或用下面刻度調。';setStatus();return}
   if(a==='delitem')return mut(()=>{IDX[ds.n].items.splice(+ds.i,1)});
   if(a==='del'){if(armed!==ds.n){armed=ds.n;renderPanels();return}const id=ds.n,p=PAR[id];
     if(cur===id)cur=p||null;if(sel===id)sel=null;opened.delete(id);
