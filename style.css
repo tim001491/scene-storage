@@ -400,3 +400,8 @@ body{background:
 .pop .pnm span{color:#0F766E;font-size:15px}
 .pop .pnm input{flex:1;min-width:0;min-height:42px;border:0;background:transparent;font-size:17px;font-weight:700;color:var(--ink);padding:0;outline:none;box-shadow:none}
 .pop .pnm:focus-within{border-color:#0D9488;box-shadow:0 0 0 3px rgba(13,148,136,.18)}
+/* 名稱格子後面註明「可改名」 */
+.pop .pnm em{font-style:normal;font-size:12px;color:#0F766E;white-space:nowrap;opacity:.85}
+.nm{position:relative}
+.nm::after{content:'✎ 可改名';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:#0F766E;opacity:.85;pointer-events:none}
+.nm input.rename{padding-right:5.5em}
