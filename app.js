@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='48';
+const APPV='49';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -131,7 +131,7 @@ function popHTML(k,t){const r=k.r,op=opened.has(k.id),id=esc(k.id),cx=clamp(r.x+
   const its=k.items.map(i=>{const p=phOf(i),on=hit(nm(i),t)?' on':'';return p?`<span class="pi${on}"><i style="background-image:url('${esc(PU(p))}')"></i>${esc(nm(i))}</span>`:`<span class="pt${on}">${esc(nm(i))}</span>`}).join('');
   return `<div class="pop ${op?'open':''}${isDr(k)?'':' nd'} up" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-r.y).toFixed(2)}%">
     ${okUrl(k.photo)?`<button type="button" class="pimg" data-go="${id}" style="background-image:url('${esc(PU(k.photo))}')" aria-label="看「${esc(k.name)}」裡面的照片"></button>`:''}
-    <div class="pb"><b>${esc(k.name)}</b><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
+    <div class="pb"><label class="pnm"><span>✎</span><input class="rename" data-n="${id}" value="${esc(k.name)}" placeholder="輸入名稱" aria-label="改名字" enterkeyhint="done"></label><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
     <div class="pa"><button type="button" data-act="poped" data-n="${id}">記東西</button><button type="button" data-go="${id}">進去看 →</button></div><button type="button" class="padj" data-act="adjust" data-n="${id}">⤢ 調框框大小／位置</button></div></div>`}
 function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!ph||!k||!k.r)return;
   const H=ph.clientHeight,W=ph.clientWidth;if(!H||!W)return;
