@@ -385,3 +385,8 @@ body{background:
 .pop.nd.open{transition:opacity .2s,transform .2s,visibility 0s}
 .photo.dopen .spot.popon{opacity:1;border:2.5px solid var(--hl);background:rgba(13,148,136,.18)}
 .photo.dopen .spot.popon>span{background:var(--hl);color:var(--on-hl)}
+/* 刻度＋數字調框框 */
+.nudge .sz{display:grid;gap:8px;margin:10px 0 4px}
+.nudge .szr{display:grid;grid-template-columns:3em 1fr 5.2em;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.nudge .szr input[type=range]{width:100%;height:32px;accent-color:#0D9488;margin:0}
+.nudge .szr input[type=number]{width:100%;min-height:40px;padding:0 6px;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;background:#fff}

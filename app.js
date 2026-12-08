@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='41';
+const APPV='42';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -229,7 +229,8 @@ function chipsHTML(n,t){const id=esc(n.id);
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
   return `<button type="button" class="kid ${t.length&&subHit(k,t)?'hit':''}" data-sel="${esc(k.id)}">${th?`<img src="${esc(PU(th))}" alt="">`:'<i class="ni"></i>'}<b>${esc(k.name)}</b><em>${k.r?'':(okUrl(n.photo)?'<span class="nf">還沒框</span>・':'')}${countAll(k)} 樣</em></button>`}).join('')}</div>`:''}
-function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">拖框移動、拉右下角白點改大小，或用下面按鈕微調。</p>
+function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">拖框移動、拉右下角白點改大小；想準一點就拉下面的刻度，或直接打數字（0～100，照片的百分比）。</p>
+  <div class="sz">${[['x','左右'],['y','上下'],['w','寬'],['h','高']].map(([key,lb])=>`<label class="szr"><span>${lb}</span><input type="range" min="0" max="100" step="0.5" value="${k.r[key]}" data-szr="${key}" aria-label="${lb}"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${k.r[key]}" data-szn="${key}" aria-label="${lb}數字"></label>`).join('')}</div>
   <div class="ng"><span>位置</span><button type="button" data-nudge="x,-0.5" aria-label="往左">←</button><button type="button" data-nudge="x,0.5" aria-label="往右">→</button><button type="button" data-nudge="y,-0.5" aria-label="往上">↑</button><button type="button" data-nudge="y,0.5" aria-label="往下">↓</button>
   <span>大小</span><button type="button" data-nudge="w,-0.5">窄</button><button type="button" data-nudge="w,0.5">寬</button><button type="button" data-nudge="h,-0.5">矮</button><button type="button" data-nudge="h,0.5">高</button></div>
   <div class="row"><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
@@ -237,7 +238,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   const fr=k.r?'':(hasPP?`<button type="button" class="pri" data-act="frame" data-n="${id}">在照片上框出位置</button>`:'');
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
-  <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button>`:''}</div>
+  <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button><button type="button" data-act="adjust" data-n="${id}">調大小</button>`:''}</div>
   ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
@@ -340,6 +341,7 @@ document.addEventListener('click',e=>{
   if(a==='pull'){toggleDrawer(ds.n);const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='poped'){sel=ds.n;markSel();renderPanels();requestAnimationFrame(()=>{const f=document.querySelector(`#spotpanel .additem[data-n="${CSS.escape(ds.n)}"] input`);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}});return}
   if(a==='drtoggle'){const k=IDX[ds.n];if(!k)return;const v=!isDr(k);if(!v)opened.delete(k.id);mut(()=>{k.drawer=v});return}
+  if(a==='adjust'){if(!IDX[ds.n])return;edit=true;pend=null;sel=ds.n;opened=new Set();renderAll();requestAnimationFrame(()=>{const p=document.querySelector('.nudge .sz');if(p)p.scrollIntoView({behavior:'smooth',block:'center'})});return}
   if(a==='frame'){pend=ds.n;sel=ds.n;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='addkid'){const n=IDX[ds.n];if(!n)return;if(okUrl(n.photo)){edit=true;pend=null;sel=null;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
     const id=nid();sel=id;mut(()=>{n.kids.push({id,name:'新位置',items:[],kids:[]})});focusName(id);return}
@@ -359,6 +361,19 @@ document.addEventListener('submit',e=>{
   const id=f.dataset.n;mut(()=>{IDX[id].items.push(...add)});
   const ni=document.querySelector(`.additem[data-n="${CSS.escape(id)}"] input`);if(ni)ni.focus();
 });
+
+/* 刻度／數字調框框：拉的時候即時看到，放開才存檔（可以復原） */
+let szSnap=null;
+function szApply(key,raw){const k=IDX[sel];if(!k||!k.r)return null;const r=k.r;let v=parseFloat(raw);if(!isFinite(v))return null;
+  if(key==='x')v=clamp(v,0,100-r.w);else if(key==='y')v=clamp(v,0,100-r.h);else if(key==='w')v=clamp(v,2,100-r.x);else v=clamp(v,2,100-r.y);
+  r[key]=r1(v);const sp=document.querySelector(`.spot[data-spot="${CSS.escape(k.id)}"]`);
+  if(sp){sp.style.left=r.x+'%';sp.style.top=r.y+'%';sp.style.width=r.w+'%';sp.style.height=r.h+'%'}
+  document.querySelectorAll(`[data-szr="${key}"],[data-szn="${key}"]`).forEach(el=>{if(el!==document.activeElement||el.type==='range')el.value=r[key]});return r[key]}
+document.addEventListener('input',e=>{const el=e.target,key=el.dataset&&(el.dataset.szr||el.dataset.szn);if(!key)return;
+  if(!szSnap)szSnap=JSON.stringify(S);if(el.dataset.szn&&el.value==='')return;szApply(key,el.value)});
+document.addEventListener('change',e=>{const el=e.target,key=el.dataset&&(el.dataset.szr||el.dataset.szn);if(!key)return;
+  const v=szApply(key,el.value);if(el.dataset.szn&&v!==null)el.value=v;
+  if(szSnap){hist.push(szSnap);if(hist.length>30)hist.shift();szSnap=null;queueSave()}});
 document.addEventListener('change',e=>{
   const el=e.target,v=el.value.trim(),ds=el.dataset;
   if(el.classList.contains('rename')&&v&&IDX[ds.n]&&IDX[ds.n].name!==v)mut(()=>{IDX[ds.n].name=v});
