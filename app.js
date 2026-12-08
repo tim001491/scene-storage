@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='50';
+const APPV='51';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -131,7 +131,7 @@ function popHTML(k,t){const r=k.r,op=opened.has(k.id),id=esc(k.id),cx=clamp(r.x+
   const its=k.items.map(i=>{const p=phOf(i),on=hit(nm(i),t)?' on':'';return p?`<span class="pi${on}"><i style="background-image:url('${esc(PU(p))}')"></i>${esc(nm(i))}</span>`:`<span class="pt${on}">${esc(nm(i))}</span>`}).join('');
   return `<div class="pop ${op?'open':''}${isDr(k)?'':' nd'} up" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-r.y).toFixed(2)}%">
     ${okUrl(k.photo)?`<button type="button" class="pimg" data-go="${id}" style="background-image:url('${esc(PU(k.photo))}')" aria-label="看「${esc(k.name)}」裡面的照片"></button>`:''}
-    <div class="pb"><label class="pnm"><span>✎</span><input class="rename" data-n="${id}" value="${esc(k.name)}" placeholder="輸入名稱" aria-label="改名字" enterkeyhint="done"><em>可改名</em></label><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
+    <div class="pb"><label class="pnm"><span>✎</span><input class="rename" data-n="${id}" value="${esc(k.name)}" placeholder="輸入名稱" aria-label="改名字" enterkeyhint="done"><em>可改名</em><button type="button" class="pnmok" data-pnmok="${id}">✓ 確定</button></label><div class="pis">${its||`<span class="pe">${okUrl(k.photo)?'照片裡的東西還沒寫名字':'還沒記東西'}</span>`}</div>
     <div class="pa"><button type="button" data-act="poped" data-n="${id}">記東西</button><button type="button" data-go="${id}">進去看 →</button></div><button type="button" class="padj" data-act="adjust" data-n="${id}">⤢ 調框框大小／位置</button></div></div>`}
 function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!ph||!k||!k.r)return;
   const H=ph.clientHeight,W=ph.clientWidth;if(!H||!W)return;
@@ -387,8 +387,17 @@ document.addEventListener('input',e=>{const el=e.target,key=el.dataset&&(el.data
 document.addEventListener('change',e=>{const el=e.target,key=el.dataset&&(el.dataset.szr||el.dataset.szn);if(!key)return;
   const v=szApply(key,el.value);if(el.dataset.szn&&v!==null)el.value=v;
   if(szSnap){hist.push(szSnap);if(hist.length>30)hist.shift();szSnap=null;queueSave()}});
+
+/* 小視窗改名：按「✓ 確定」或鍵盤完成 → 存好名字並關掉小視窗 */
+let pnmDone=false;
+function popRename(id,v){closeDrawers();sel=null;const k=IDX[id];
+  if(k&&v&&k.name!==v){mut(()=>{k.name=v});note=`已改名為「${v}」。`;setStatus()}else renderAll()}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-pnmok]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const inp=b.parentElement.querySelector('input.rename');const v=inp?inp.value.trim():'';pnmDone=true;setTimeout(()=>pnmDone=false,300);
+  if(inp)inp.blur();popRename(b.dataset.pnmok,v)},true);
 document.addEventListener('change',e=>{
   const el=e.target,v=el.value.trim(),ds=el.dataset;
+  if(el.classList.contains('rename')&&el.closest('.pop')){if(pnmDone)return;pnmDone=true;setTimeout(()=>pnmDone=false,300);popRename(ds.n,v);return}
   if(el.classList.contains('rename')&&v&&IDX[ds.n]&&IDX[ds.n].name!==v)mut(()=>{IDX[ds.n].name=v});
   else if(el.classList.contains('iname')&&IDX[ds.n]){const it=IDX[ds.n].items[+ds.i];if(it&&typeof it==='object'&&it.name!==v)mut(()=>{it.name=v})}
 });

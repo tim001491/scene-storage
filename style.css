@@ -405,3 +405,7 @@ body{background:
 .nm{position:relative}
 .nm::after{content:'✎ 可改名';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:#0F766E;opacity:.85;pointer-events:none}
 .nm input.rename{padding-right:5.5em}
+/* 小視窗改名的「✓ 確定」：點名稱開始改的時候出現 */
+.pop .pnmok{display:none;flex:none;min-height:34px;padding:0 10px;border:0;border-radius:8px;background:linear-gradient(180deg,#14B8A6,#0D9488);color:#fff;font-size:14px;font-weight:700;box-shadow:none}
+.pop .pnm:focus-within .pnmok{display:inline-flex;align-items:center}
+.pop .pnm:focus-within em{display:none}
