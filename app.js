@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='47';
+const APPV='48';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -179,6 +179,9 @@ function bindPhoto(){
     try{ov.setPointerCapture(e.pointerId)}catch(_){}
     if(sp&&!pend){const k=IDX[sp.dataset.spot];if(!k)return;sel=k.id;markSel();
       st={mode:e.target.dataset.h?'size':'move',k,el:sp,x0:x,y0:y,r0:{...k.r},snap:JSON.stringify(S)};return}
+    /* 已經選了一個框：在照片任何地方拖，都是移動這個框（不用點很準，也不會誤畫新框） */
+    if(!pend&&sel&&IDX[sel]&&IDX[sel].r){const k=IDX[sel],el=document.querySelector(`.spot[data-spot="${CSS.escape(k.id)}"]`);
+      if(el){st={mode:'move',free:true,k,el,x0:x,y0:y,r0:{...k.r},snap:JSON.stringify(S)};return}}
     const d=document.createElement('div');d.className='draw';ov.appendChild(d);st={mode:'draw',x0:x,y0:y,el:d};
   });
   ov.addEventListener('pointermove',e=>{if(!st)return;const[x,y]=pc(e);
@@ -193,7 +196,8 @@ function bindPhoto(){
       if(!r||r.w/100*ob.width<40||r.h/100*ob.height<40){if(r&&sel){sel=null;renderAll()}return}const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
       if(pend&&IDX[pend]){const id=pend;pend=null;edit=true;sel=id;mut(()=>{IDX[id].r=rr});focusName(id);return}
       const id=nid();sel=id;mut(()=>{IDX[cur].kids.push({id,name:'新位置',r:rr,items:[],kids:[]})});focusName(id);return}
-    if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();renderAll();queueSave()}else{renderPanels()}};
+    if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();renderAll();queueSave()}
+    else if(s0.free){sel=null;renderAll()}else{renderPanels()}};
   ov.addEventListener('pointerup',end);ov.addEventListener('pointercancel',end);
   /* 一般模式：長按框框 → 直接拖到新位置 */
   let lp=null,lpTm=0,eatClick=false;
@@ -231,11 +235,11 @@ function chipsHTML(n,t){const id=esc(n.id);
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
   return `<button type="button" class="kid ${t.length&&subHit(k,t)?'hit':''}" data-sel="${esc(k.id)}">${th?`<img src="${esc(PU(th))}" alt="">`:'<i class="ni"></i>'}<b>${esc(k.name)}</b><em>${k.r?'':(okUrl(n.photo)?'<span class="nf">還沒框</span>・':'')}${countAll(k)} 樣</em></button>`}).join('')}</div>`:''}
-function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">拖框移動、拉右下角白點改大小；想準一點就拉下面的刻度，或直接打數字（0～100，照片的百分比）。</p>
+function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">選到這個框後，<b>在照片任何地方用手指拖</b>都會移動它，不用點很準；拉右下角白點改大小。想準一點就用下面刻度或打數字。點一下照片空白處＝取消選取。</p>
   <div class="sz">${[['x','左右'],['y','上下'],['w','寬'],['h','高']].map(([key,lb])=>`<label class="szr"><span>${lb}</span><input type="range" min="0" max="100" step="0.5" value="${k.r[key]}" data-szr="${key}" aria-label="${lb}"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${k.r[key]}" data-szn="${key}" aria-label="${lb}數字"></label>`).join('')}</div>
   <div class="ng"><span>位置</span><button type="button" data-nudge="x,-0.5" aria-label="往左">←</button><button type="button" data-nudge="x,0.5" aria-label="往右">→</button><button type="button" data-nudge="y,-0.5" aria-label="往上">↑</button><button type="button" data-nudge="y,0.5" aria-label="往下">↓</button>
   <span>大小</span><button type="button" data-nudge="w,-0.5">窄</button><button type="button" data-nudge="w,0.5">寬</button><button type="button" data-nudge="h,-0.5">矮</button><button type="button" data-nudge="h,0.5">高</button></div>
-  <div class="row"><button type="button" data-act="dup" data-dir="auto">⧉ 複製一樣大小的框</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
+  <div class="row"><button type="button" data-act="newbox">＋ 畫新框</button><button type="button" data-act="dup" data-dir="auto">⧉ 複製一樣大小的框</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
 function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(parent.photo);
   const fr=k.r?'':(hasPP?`<button type="button" class="pri" data-act="frame" data-n="${id}">在照片上框出位置</button>`:'');
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
@@ -255,7 +259,7 @@ function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
   let tip='';
   if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
-  else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框，可以微調大小和位置。</p>';
+  else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框選起來，之後在照片任何地方拖都會移動它。</p>';
   else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下會跳出小視窗，按「進去看」看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框會跳出小視窗看裡面放什麼，按「進去看」就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
   tz.innerHTML=tip;$('#sz').innerHTML=k&&!(edit&&k.r)?spotPanel(k,n,t):'';$('#nz').innerHTML=edit||pend?'':nodePanel(n,t);
 }
@@ -343,6 +347,7 @@ document.addEventListener('click',e=>{
   if(a==='pull'){toggleDrawer(ds.n);const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='poped'){sel=ds.n;markSel();renderPanels();requestAnimationFrame(()=>{const f=document.querySelector(`#spotpanel .additem[data-n="${CSS.escape(ds.n)}"] input`);if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}});return}
   if(a==='drtoggle'){const k=IDX[ds.n];if(!k)return;const v=!isDr(k);if(!v)opened.delete(k.id);mut(()=>{k.drawer=v});return}
+  if(a==='newbox'){sel=null;edit=true;pend=null;renderAll();note='在照片上用手指拉一個框，就會新增一個位置。';setStatus();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='adjust'){if(!IDX[ds.n])return;edit=true;pend=null;sel=ds.n;opened=new Set();renderAll();requestAnimationFrame(()=>{const p=document.querySelector('.nudge .sz');if(p)p.scrollIntoView({behavior:'smooth',block:'center'})});return}
   if(a==='frame'){pend=ds.n;sel=ds.n;edit=false;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(a==='addkid'){const n=IDX[ds.n];if(!n)return;if(okUrl(n.photo)){edit=true;pend=null;sel=null;opened=new Set();renderAll();const p=$('#photo');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'});return}
