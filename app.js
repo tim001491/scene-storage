@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='43';
+const APPV='44';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -353,7 +353,9 @@ document.addEventListener('click',e=>{
     else nr=down?{x:r.x,y:r1(clamp(r.y+r.h,0,100-r.h)),w:r.w,h:r.h}:{x:r1(clamp(r.x+r.w,0,100-r.w)),y:r.y,w:r.w,h:r.h};
     const id=nid(),o={id,name:nextName(k.name,p.kids),r:nr,items:[],kids:[]};if(k.drawer!==undefined)o.drawer=k.drawer;
     sel=id;edit=true;pend=null;opened=new Set();mut(()=>{p.kids.push(o)});note='已複製一個一樣大小的框，可以拖到要的位置，或用下面刻度調。';setStatus();return}
-  if(a==='delitem')return mut(()=>{IDX[ds.n].items.splice(+ds.i,1)});
+  if(a==='delitem'){const n=IDX[ds.n],i=+ds.i,it=n&&n.items[i];if(!it)return;const name=nm(it)||'這樣東西';
+    lpId=null;delCb=()=>{const n2=IDX[ds.n];if(!n2||n2.items[i]!==it)return;mut(()=>{n2.items.splice(i,1)});note=`已刪除「${name}」。刪錯了可以按「↶ 復原」。`;setStatus()};
+    $('#deltt').textContent=`刪除「${name}」？`;$('#deltx').textContent=`確定要把「${name}」從「${n.name||'這裡'}」刪掉嗎？刪錯了可以按「↶ 復原」救回來。`;$('#delsheet').hidden=false;return}
   if(a==='del'){if(armed!==ds.n){armed=ds.n;renderPanels();return}const id=ds.n,p=PAR[id];
     if(cur===id)cur=p||null;if(sel===id)sel=null;opened.delete(id);
     mut(()=>{if(p)IDX[p].kids=IDX[p].kids.filter(k=>k.id!==id);else S.scenes=S.scenes.filter(k=>k.id!==id)});
@@ -569,13 +571,14 @@ document.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0
 document.addEventListener('pointerup',lpStop);document.addEventListener('pointercancel',lpStop);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.scard'))e.preventDefault()});
 document.addEventListener('click',e=>{if(lpEat){lpEat=false;if(e.target.closest('.scard')){e.preventDefault();e.stopPropagation()}}},true);
-function askDel(id){reindex();const n=IDX[id];if(!n)return;lpId=id;
+function askDel(id){reindex();const n=IDX[id];if(!n)return;lpId=id;delCb=null;
   $('#deltt').textContent=`刪除「${n.name||'未命名'}」？`;
   $('#deltx').textContent=`裡面的 ${n.kids.length} 個位置、${countAll(n)} 樣東西也會一起刪掉。刪錯了可以按「↶ 復原」救回來。`;
   $('#delsheet').hidden=false}
-$('#delno').addEventListener('click',()=>{lpId=null;$('#delsheet').hidden=true});
-$('#delsheet').addEventListener('click',e=>{if(e.target.id==='delsheet'){lpId=null;$('#delsheet').hidden=true}});
-$('#delok').addEventListener('click',()=>{const id=lpId;lpId=null;$('#delsheet').hidden=true;if(!id)return;const nmx=(IDX[id]&&IDX[id].name)||'';
+let delCb=null;
+$('#delno').addEventListener('click',()=>{lpId=null;delCb=null;$('#delsheet').hidden=true});
+$('#delsheet').addEventListener('click',e=>{if(e.target.id==='delsheet'){lpId=null;delCb=null;$('#delsheet').hidden=true}});
+$('#delok').addEventListener('click',()=>{const id=lpId,cb=delCb;lpId=null;delCb=null;$('#delsheet').hidden=true;if(cb){cb();return}if(!id)return;const nmx=(IDX[id]&&IDX[id].name)||'';
   mut(()=>{S.scenes=S.scenes.filter(x=>x.id!==id)});note=`已刪除「${nmx}」。刪錯了可以按「↶ 復原」。`;setStatus()});
 
 /* ---------- phone storage ---------- */
