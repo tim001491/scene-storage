@@ -390,3 +390,6 @@ body{background:
 .nudge .szr{display:grid;grid-template-columns:3em 1fr 5.2em;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
 .nudge .szr input[type=range]{width:100%;height:32px;accent-color:#0D9488;margin:0}
 .nudge .szr input[type=number]{width:100%;min-height:40px;padding:0 6px;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;background:#fff}
+/* 框框模式：框框周圍多一圈看不見的範圍，手指沒點很準也能抓到框框拖動 */
+.photo.editing .spot::before{content:'';position:absolute;inset:-16px}
+.photo.editing .spot.sel{z-index:3}
