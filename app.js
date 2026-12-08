@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='51';
+const APPV='52';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -193,7 +193,7 @@ function bindPhoto(){
   const end=()=>{if(!st)return;const s0=st;st=null;
     if(s0.mode==='draw'){s0.el.remove();const r=s0.r,ob=ov.getBoundingClientRect();
       /* 太小的框（手指點一下、想拖框卻沒點準）不算，不會多跑出一個細細的新框 */
-      if(!r||r.w/100*ob.width<40||r.h/100*ob.height<40){if(r&&sel){sel=null;renderAll()}return}const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
+      if(!r||r.w/100*ob.width<12||r.h/100*ob.height<12){if(r&&sel){sel=null;renderAll()}return}const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
       if(pend&&IDX[pend]){const id=pend;pend=null;edit=true;sel=id;mut(()=>{IDX[id].r=rr});focusName(id);return}
       const id=nid();sel=id;mut(()=>{IDX[cur].kids.push({id,name:'新位置',r:rr,items:[],kids:[]})});focusName(id);return}
     if(s0.moved){hist.push(s0.snap);if(hist.length>30)hist.shift();renderAll();queueSave()}
