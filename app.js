@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='53';
+const APPV='54';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -168,6 +168,12 @@ function renderPhoto(){
   bindPhoto();
   if(animOpen&&pops.some(k=>k.id===animOpen)){const id=animOpen;animOpen=null;setTimeout(()=>{openDrawer(id);renderPanels()},380)}else animOpen=null;
 }
+let eLpT=0;
+function askDelBox(id){const k=IDX[id];if(!k)return;const name=k.name||'這個框';lpId=null;
+  delCb=()=>{const p=PAR[id];if(!IDX[id])return;if(cur===id)cur=p||null;if(sel===id)sel=null;opened.delete(id);
+    mut(()=>{if(p)IDX[p].kids=IDX[p].kids.filter(x=>x.id!==id);else S.scenes=S.scenes.filter(x=>x.id!==id)});note=`已刪除「${name}」。刪錯了可以按「↶ 復原」。`;setStatus()};
+  $('#deltt').textContent=`刪除「${name}」這個框？`;
+  $('#deltx').textContent=`裡面記的 ${countAll(k)} 樣東西也會一起刪掉。刪錯了可以按「↶ 復原」救回來。`;$('#delsheet').hidden=false}
 function bindPhoto(){
   const ov=$('#ov');if(!ov)return;let st=null;
   ov.addEventListener('click',e=>{if(edit||pend)return;
@@ -178,19 +184,23 @@ function bindPhoto(){
     if(!(edit||pend))return;e.preventDefault();const[x,y]=pc(e),sp=e.target.closest('.spot');
     try{ov.setPointerCapture(e.pointerId)}catch(_){}
     if(sp&&!pend){const k=IDX[sp.dataset.spot];if(!k)return;sel=k.id;markSel();
-      st={mode:e.target.dataset.h?'size':'move',k,el:sp,x0:x,y0:y,r0:{...k.r},snap:JSON.stringify(S)};return}
+      st={mode:e.target.dataset.h?'size':'move',k,el:sp,x0:x,y0:y,r0:{...k.r},snap:JSON.stringify(S),cx:e.clientX,cy:e.clientY};
+      /* 長按框框（不動）→ 問要不要刪除 */
+      clearTimeout(eLpT);const me=st;eLpT=setTimeout(()=>{if(st!==me)return;st=null;Object.assign(k.r,me.r0);
+        Object.assign(sp.style,{left:k.r.x+'%',top:k.r.y+'%',width:k.r.w+'%',height:k.r.h+'%'});
+        try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}askDelBox(k.id)},650);return}
     /* 已經選了一個框：在照片任何地方拖，都是移動這個框（不用點很準，也不會誤畫新框） */
     if(!pend&&sel&&IDX[sel]&&IDX[sel].r){const k=IDX[sel],el=document.querySelector(`.spot[data-spot="${CSS.escape(k.id)}"]`);
       if(el){st={mode:'move',free:true,k,el,x0:x,y0:y,r0:{...k.r},snap:JSON.stringify(S)};return}}
     const d=document.createElement('div');d.className='draw';ov.appendChild(d);st={mode:'draw',x0:x,y0:y,el:d};
   });
-  ov.addEventListener('pointermove',e=>{if(!st)return;const[x,y]=pc(e);
+  ov.addEventListener('pointermove',e=>{if(!st)return;if(st.cx!==undefined&&Math.hypot(e.clientX-st.cx,e.clientY-st.cy)>10)clearTimeout(eLpT);const[x,y]=pc(e);
     if(st.mode==='draw'){const r={x:Math.min(x,st.x0),y:Math.min(y,st.y0),w:Math.abs(x-st.x0),h:Math.abs(y-st.y0)};st.r=r;Object.assign(st.el.style,{left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%'});return}
     const r=st.k.r,dx=x-st.x0,dy=y-st.y0;
     if(st.mode==='move'){r.x=r1(clamp(st.r0.x+dx,0,100-r.w));r.y=r1(clamp(st.r0.y+dy,0,100-r.h))}else{r.w=r1(clamp(st.r0.w+dx,2,100-r.x));r.h=r1(clamp(st.r0.h+dy,2,100-r.y))}
     st.moved=true;Object.assign(st.el.style,{left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%'});
   });
-  const end=()=>{if(!st)return;const s0=st;st=null;
+  const end=()=>{clearTimeout(eLpT);if(!st)return;const s0=st;st=null;
     if(s0.mode==='draw'){s0.el.remove();const r=s0.r,ob=ov.getBoundingClientRect();
       /* 太小的框（手指點一下、想拖框卻沒點準）不算，不會多跑出一個細細的新框 */
       if(!r||r.w/100*ob.width<12||r.h/100*ob.height<12){if(r&&sel){sel=null;renderAll()}return}const rr={x:r1(r.x),y:r1(r.y),w:r1(r.w),h:r1(r.h)};
@@ -259,7 +269,7 @@ function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
   let tip='';
   if(pend)tip=`<p class="tip go">用手指在照片上拉一個框，框出「${esc(IDX[pend]?IDX[pend].name:'')}」的位置。</p>`;
-  else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框選起來，之後在照片任何地方拖都會移動它。</p>';
+  else if(edit)tip=k&&k.r?nudgeHTML(k):'<p class="tip go">框框模式：用手指在照片上拉一個框，就會新增一個位置。點一下已經有的框選起來，之後在照片任何地方拖都會移動它；長按框框可以刪除。</p>';
   else if(hasP)tip=n.kids.some(x=>x.r&&isDr(x))?'<p class="tip">點抽屜，它就會拉出來給你看；點照片任何地方推回去。其他框點一下會跳出小視窗，按「進去看」看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(n.kids.some(x=>x.r)?'<p class="tip">點框框會跳出小視窗看裡面放什麼，按「進去看」就能看近照。東西搬了位置？長按框框就能直接拖過去。</p>':(PAR[n.id]&&isDr(n)?`<p class="tip">這是「${esc(n.name)}」裡面的照片。在下面記下裡面有什麼（也可以按相機拍照加入）；裡面有小盒子的話，按右上角「框框模式」框出來。</p>`:'<p class="tip">按右上角「框框模式」，在照片上框出櫃子、抽屜。</p>'));
   tz.innerHTML=tip;$('#sz').innerHTML=k&&!(edit&&k.r)?spotPanel(k,n,t):'';$('#nz').innerHTML=edit||pend?'':nodePanel(n,t);
 }
