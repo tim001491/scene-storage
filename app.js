@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='52';
+const APPV='53';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -235,21 +235,21 @@ function chipsHTML(n,t){const id=esc(n.id);
 const addForm=n=>`<form class="additem" data-n="${esc(n.id)}"><input placeholder="加東西，逗號可一次加多個" aria-label="加東西" enterkeyhint="done"><button type="submit">加入</button>${(assets||canData)?`<button type="button" class="camb" data-act="photo" data-pt="newitem" data-n="${esc(n.id)}" aria-label="拍照加入">${CAM}</button>`:''}<button type="button" class="mic sm" data-act="mic" aria-label="語音加入">${MIC}</button></form>`;
 function kidsHTML(n,t){return n.kids.length?`<div class="kids">${n.kids.map(k=>{const th=thumb(k);
   return `<button type="button" class="kid ${t.length&&subHit(k,t)?'hit':''}" data-sel="${esc(k.id)}">${th?`<img src="${esc(PU(th))}" alt="">`:'<i class="ni"></i>'}<b>${esc(k.name)}</b><em>${k.r?'':(okUrl(n.photo)?'<span class="nf">還沒框</span>・':'')}${countAll(k)} 樣</em></button>`}).join('')}</div>`:''}
-function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"></div><p class="tip">選到這個框後，<b>在照片任何地方用手指拖</b>都會移動它，不用點很準；拉右下角白點改大小。想準一點就用下面刻度或打數字。點一下照片空白處＝取消選取。</p>
+function nudgeHTML(k){const id=esc(k.id);return `<div class="nudge"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="這個框的名稱"><button type="button" class="nmok" data-nmok="1">✓ 確定</button></div><p class="tip">選到這個框後，<b>在照片任何地方用手指拖</b>都會移動它，不用點很準；拉右下角白點改大小。想準一點就用下面刻度或打數字。點一下照片空白處＝取消選取。</p>
   <div class="sz">${[['x','左右'],['y','上下'],['w','寬'],['h','高']].map(([key,lb])=>`<label class="szr"><span>${lb}</span><input type="range" min="0" max="100" step="0.5" value="${k.r[key]}" data-szr="${key}" aria-label="${lb}"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${k.r[key]}" data-szn="${key}" aria-label="${lb}數字"></label>`).join('')}</div>
   <div class="ng"><span>位置</span><button type="button" data-nudge="x,-0.5" aria-label="往左">←</button><button type="button" data-nudge="x,0.5" aria-label="往右">→</button><button type="button" data-nudge="y,-0.5" aria-label="往上">↑</button><button type="button" data-nudge="y,0.5" aria-label="往下">↓</button>
   <span>大小</span><button type="button" data-nudge="w,-0.5">窄</button><button type="button" data-nudge="w,0.5">寬</button><button type="button" data-nudge="h,-0.5">矮</button><button type="button" data-nudge="h,0.5">高</button></div>
   <div class="row"><button type="button" data-act="newbox">＋ 畫新框</button><button type="button" data-act="dup" data-dir="auto">⧉ 複製一樣大小的框</button><button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除':'刪除這個框'}</button></div><div class="row"><button type="button" class="pri done" data-act="back">✓ 完成，回上一頁</button></div></div>`}
 function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(parent.photo);
   const fr=k.r?'':(hasPP?`<button type="button" class="pri" data-act="frame" data-n="${id}">在照片上框出位置</button>`:'');
-  return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"></div>
+  return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"><button type="button" class="nmok" data-nmok="1">✓ 確定</button></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button><button type="button" data-act="adjust" data-n="${id}">調大小</button><button type="button" data-act="dup" data-dir="auto" data-src="${id}">複製框</button>`:''}</div>
   ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
-  return `<div class="panel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(n.name)}" aria-label="這個地方的名稱"></div>
+  return `<div class="panel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(n.name)}" aria-label="這個地方的名稱"><button type="button" class="nmok" data-nmok="1">✓ 確定</button></div>
   ${hasP?`<div class="row"><button type="button" data-act="photo" data-pt="node" data-n="${id}">換照片</button></div>`:''}
   ${PAR[n.id]&&!n.kids.length?'':`<div class="ilist ${COL.has('k:'+n.id)&&!(t.length&&n.kids.some(c=>subHit(c,t)))?'col':''}"><div class="ihead"><p class="lbl">這裡的位置${n.kids.length?`（${n.kids.length} 個）`:''}</p><button type="button" class="fold" data-act="fold" data-n="k:${id}"><span class="f-c">收起 ▲</span><span class="f-o">展開 ▼</span></button></div><div class="ibody">${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
   <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div></div></div>`}
@@ -396,6 +396,9 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
   const inp=b.parentElement.querySelector('input.rename');const v=inp?inp.value.trim():'';pnmDone=true;setTimeout(()=>pnmDone=false,300);
   if(inp)inp.blur();popRename(b.dataset.pnmok,v)},true);
 document.addEventListener('click',e=>{if(pnmDone){e.preventDefault();e.stopPropagation()}},true);
+/* 面板名稱格子的「✓ 確定」：按了就存好名字、收起鍵盤 */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-nmok]');if(!b)return;e.preventDefault();
+  const inp=b.parentElement.querySelector('input.rename');if(inp)inp.blur()},true);
 document.addEventListener('change',e=>{
   const el=e.target,v=el.value.trim(),ds=el.dataset;
   if(el.classList.contains('rename')&&el.closest('.pop')){if(pnmDone)return;pnmDone=true;setTimeout(()=>pnmDone=false,300);popRename(ds.n,v);return}

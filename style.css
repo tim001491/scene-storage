@@ -409,3 +409,7 @@ body{background:
 .pop .pnmok{display:none;flex:none;min-height:34px;padding:0 10px;border:0;border-radius:8px;background:linear-gradient(180deg,#14B8A6,#0D9488);color:#fff;font-size:14px;font-weight:700;box-shadow:none}
 .pop .pnm:focus-within .pnmok{display:inline-flex;align-items:center}
 .pop .pnm:focus-within em{display:none}
+/* 名稱格子：開始改的時候，「可改名」換成「✓ 確定」按鈕 */
+.nm .nmok{display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 14px;border:0;border-radius:9px;background:linear-gradient(180deg,#14B8A6,#0D9488);color:#fff;font-size:15px;font-weight:700;box-shadow:none;z-index:2}
+.nm:focus-within .nmok{display:inline-flex;align-items:center}
+.nm:focus-within::after{display:none}
