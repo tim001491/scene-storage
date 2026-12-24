@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='55';
+const APPV='56';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -68,7 +68,10 @@ function addRecent(q){q=String(q||'').trim();if(!q)return;try{const a=getRecent(
 function renderRecent(){const a=$('#q').value.trim()?[]:getRecent();$('#recent').innerHTML=a.length?`<span>最近找過</span>${a.map(x=>`<button type="button" data-rq="${esc(x)}">${esc(x)}</button>`).join('')}`:''}
 function goResult(r){
   addRecent($('#q').value);
-  const p=r.path;let j=-1;for(let i=p.length-1;i>=0;i--)if(okUrl(p[i].photo)&&(i===p.length-1||p[i+1].r)){j=i;break}
+  const p=r.path;let j=-1;
+  /* 先在外面那張照片上，把放東西的框框亮起來＋跳出小視窗；想看裡面再按「進去看」 */
+  for(let i=p.length-2;i>=0;i--)if(okUrl(p[i].photo)&&p[i+1].r){j=i;break}
+  if(j<0)for(let i=p.length-1;i>=0;i--)if(okUrl(p[i].photo)&&(i===p.length-1||p[i+1].r)){j=i;break}
   if(j<0){const last=p[p.length-1];cur=PAR[last.id]?PAR[last.id]:last.id;sel=PAR[last.id]?last.id:null}
   else if(j===p.length-1){cur=p[j].id;sel=null}
   else{cur=p[j].id;sel=p[j+1].id}
