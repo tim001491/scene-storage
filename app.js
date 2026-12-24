@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='56';
+const APPV='57';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -260,7 +260,7 @@ function spotPanel(k,parent,t){const id=esc(k.id),dr=k.r&&isDr(k),hasPP=okUrl(pa
   return `<div class="panel focus" id="spotpanel"><div class="nm"><input class="rename" data-n="${id}" value="${esc(k.name)}" aria-label="名稱"><button type="button" class="nmok" data-nmok="1">✓ 確定</button></div>
   ${dr?`<div class="row"><button type="button" class="pri" data-act="pull" data-n="${id}">${opened.has(k.id)?'推回抽屜':'拉開抽屜'}</button><button type="button" data-act="photo" data-pt="node" data-n="${id}">${okUrl(k.photo)?'換抽屜裡面的照片':'拍抽屜裡面'}</button></div>`:''}
   <div class="row"><button type="button" class="${dr?'':'pri'}" data-go="${id}">${okUrl(k.photo)?'點進去看近照 →':'點進去（可拍近照、框格子）→'}</button>${fr}${k.r&&hasPP?`<button type="button" data-act="frame" data-n="${id}">重新框</button><button type="button" data-act="adjust" data-n="${id}">調大小</button><button type="button" data-act="dup" data-dir="auto" data-src="${id}">複製框</button>`:''}</div>
-  ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
+  ${foldHead(k,t,'裡面放的東西')}<div class="ibody">${k.items.length>=3?`<div class="addtop">${addForm(k)}</div>`:''}${k.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${k.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(k,t)}</div>${addForm(k)}</div></div>
   ${k.kids.length?`<p class="lbl">裡面的位置（抽屜、格子）</p>${kidsHTML(k,t)}`:''}
   <div class="row">${k.r?`<button type="button" data-act="drtoggle" data-n="${id}">${isDr(k)?'不是抽屜（不用拉開）':'這是抽屜（點了會拉開）'}</button>`:''}<button type="button" class="${armed===k.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===k.id?'確定刪除（裡面的也會刪）':'刪除這個位置'}</button></div></div>`}
 function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
@@ -268,7 +268,7 @@ function nodePanel(n,t){const id=esc(n.id),hasP=okUrl(n.photo);
   ${hasP?`<div class="row"><button type="button" data-act="photo" data-pt="node" data-n="${id}">換照片</button></div>`:''}
   ${PAR[n.id]&&!n.kids.length?'':`<div class="ilist ${COL.has('k:'+n.id)&&!(t.length&&n.kids.some(c=>subHit(c,t)))?'col':''}"><div class="ihead"><p class="lbl">這裡的位置${n.kids.length?`（${n.kids.length} 個）`:''}</p><button type="button" class="fold" data-act="fold" data-n="k:${id}"><span class="f-c">收起 ▲</span><span class="f-o">展開 ▼</span></button></div><div class="ibody">${kidsHTML(n,t)||'<span class="empty">還沒有位置</span>'}
   <div class="row"><button type="button" data-act="addkid" data-n="${id}">＋ 新增位置</button></div></div></div>`}
-  ${!PAR[n.id]&&!n.items.length?'':`${foldHead(n,t,PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西')}<div class="ibody">${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}</div></div>`}
+  ${!PAR[n.id]&&!n.items.length?'':`${foldHead(n,t,PAR[n.id]&&isDr(n)?'這個抽屜裡的東西':'直接放在這裡的東西')}<div class="ibody">${n.items.length>=3?`<div class="addtop">${addForm(n)}</div>`:''}${n.items.length>=3?`<div class="lfind"><input type="search" placeholder="🔍 在這個清單裡找（共 ${n.items.length} 樣）" aria-label="在這個清單裡找" enterkeyhint="search"><span class="lf-n"></span></div>`:''}<div class="chips">${chipsHTML(n,t)}</div>${addForm(n)}</div></div>`}
   <div class="row"><button type="button" class="${armed===n.id?'danger arm':'danger'}" data-act="del" data-n="${id}">${armed===n.id?'確定刪除（裡面的也會刪）':(PAR[n.id]?'刪除這個位置':'刪除這個地方')}</button></div></div>`}
 function renderPanels(){
   const n=IDX[cur],tz=$('#tz');if(!n||!tz)return;const t=terms(),hasP=okUrl(n.photo),k=sel&&IDX[sel]&&PAR[sel]===n.id?IDX[sel]:null;
