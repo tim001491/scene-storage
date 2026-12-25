@@ -100,16 +100,20 @@ function rescale(){const p=cur();if(!p)return;meshes.forEach(m=>{const[w,h]=shot
 const v3=new THREE.Vector3();
 function placeLabels(){const W=stage.clientWidth,H=stage.clientHeight;
   $('#labels').querySelectorAll('.mk').forEach(el=>{const d=el._d;if(!d)return;v3.set(d[0],d[1],d[2]).multiplyScalar(DIST*0.9).project(camera);
-    const vis=v3.z<1&&Math.abs(v3.x)<1.15&&Math.abs(v3.y)<1.15;el.hidden=!vis;if(vis){el.style.left=((v3.x+1)/2*W)+'px';el.style.top=((1-v3.y)/2*H)+'px'}})}
+    const vis=v3.z<1&&Math.abs(v3.x)<1.15&&Math.abs(v3.y)<1.15;el.hidden=!vis;if(vis){el.style.left=((v3.x+1)/2*W)+'px';el.style.top=((1-v3.y)/2*H)+'px'}if(el.dataset.mk===litMk){const s=$('#pdim').style;s.setProperty('--x',((v3.x+1)/2*W)+'px');s.setProperty('--y',((1-v3.y)/2*H)+'px')}})}
+/* 找到東西：畫面轉過去後，周圍變暗、那個標記發光；碰一下畫面就恢復 */
+let litMk=null,litT=0;
+function light(id){clearTimeout(litT);litMk=id;litT=setTimeout(()=>{if(litMk!==id)return;$('#pdim').classList.add('on');renderMarks();if(window.FX)window.FX.play('found')},720)}
+function unlight(){clearTimeout(litT);if(!litMk)return;litMk=null;$('#pdim').classList.remove('on');$('#labels').querySelectorAll('.mk.mkon').forEach(b=>b.classList.remove('mkon'))}
 function renderMarks(){const box=$('#labels');box.innerHTML='';const p=cur();if(!p)return;
   const add=(d,txt,cls,id)=>{const b=document.createElement('button');b.type='button';b.className='mk '+cls;b.textContent=txt;b._d=d;if(id)b.dataset.mk=id;box.appendChild(b)};
-  p.marks.forEach(k=>add(k.d,markLabel(k),(k.id===selMk?'sel ':'')+(hits.has(k.id)?'hit':''),k.id));
+  p.marks.forEach(k=>add(k.d,markLabel(k),(k.id===selMk?'sel ':'')+(hits.has(k.id)?'hit':'')+(litMk===k.id&&$('#pdim').classList.contains('on')?' mkon':''),k.id));
   if(pendingPt)add(pendingPt.d,'新標記','new');
   dirty=true}
 
 /* ---------- 手指操作 ---------- */
 const P=new Map();let g0=null,tap=null;
-stage.addEventListener('pointerdown',e=>{if(e.target.closest('.mk'))return;stage.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;
+stage.addEventListener('pointerdown',e=>{unlight();if(e.target.closest('.mk'))return;stage.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;
   if(P.size===1){tap={x:e.clientX,y:e.clientY,t:performance.now()};g0={yaw:view.yaw,pitch:view.pitch,x:e.clientX,y:e.clientY}}
   if(P.size===2){tap=null;const[a,b]=[...P.values()];g0={dist:Math.hypot(a.x-b.x,a.y-b.y),fov:view.fov}}});
 stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -162,7 +166,7 @@ function renderAll(){const p=cur();renderTabs();renderBtns();
   $('#empty').hidden=!!p;$('#setp').hidden=!p;stage.classList.toggle('noimg',!p);dirty=true;
   if(p){$('#pname').value=p.name;$('#fovs').value=p.fovS||1;renderPlaces()}
   renderMarks();renderInfo();renderResults();status()}
-async function showPano(id){curId=id;selMk=null;pendingPt=null;adding=false;const p=cur();
+async function showPano(id){unlight();curId=id;selMk=null;pendingPt=null;adding=false;const p=cur();
   try{if(p)localStorage.setItem('scene-pano-cur',p.id)}catch(_){}
   renderAll();$('#load').hidden=!p;
   if(p){const s0=p.shots[0];if(s0){const f=fwdOf(new THREE.Quaternion().fromArray(s0.q));view.yaw=yawOf(f);view.pitch=0;view.fov=75}}
@@ -288,7 +292,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     delShots(p.shots.map(s=>s.id));PANOS=PANOS.filter(x=>x.id!==p.id);saveList();showPano(PANOS[0]?PANOS[0].id:null);return}
   if(b.dataset.pano){showPano(b.dataset.pano);return}
   if(b.dataset.mk&&b.classList.contains('mk')){selMk=b.dataset.mk;renderMarks();renderInfo();return}
-  if(b.dataset.goto){const k=p&&p.marks.find(x=>x.id===b.dataset.goto);if(k){selMk=k.id;fly(k);renderMarks();renderInfo();stage.scrollIntoView({behavior:'smooth',block:'center'})}return}
+  if(b.dataset.goto){const k=p&&p.marks.find(x=>x.id===b.dataset.goto);if(k){selMk=k.id;fly(k);renderMarks();light(k.id);renderInfo();stage.scrollIntoView({behavior:'smooth',block:'center'})}return}
   if(b.dataset.node){commitPick(b.dataset.node,'');return}
   if(b.id==='pkok'){const v=$('#pkname').value.trim();if(!v){$('#pkname').focus();return}commitPick(null,v.slice(0,30));return}
   if(b.id==='pkno'){closePick();return}
@@ -314,7 +318,7 @@ function findMark(id){let best=null;
     if(sc!=null&&(!best||sc<best.sc))best={p,k,sc}}));return best}
 async function goNode(id){const f=findMark(id);if(!f){status('這個地方還沒在實景上標記。');return}
   if(f.p.id!==curId)await showPano(f.p.id);selMk=f.k.id;hits=new Set([f.k.id]);renderMarks();renderInfo();
-  setTimeout(()=>{fly(f.k);stage.scrollIntoView({behavior:'smooth',block:'center'})},300)}
+  setTimeout(()=>{fly(f.k);light(f.k.id);stage.scrollIntoView({behavior:'smooth',block:'center'})},300)}
 
 /* ---------- 開始 ---------- */
 (async()=>{

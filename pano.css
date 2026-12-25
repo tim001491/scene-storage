@@ -41,3 +41,10 @@
 .np-places button.on small{color:inherit}
 select.pname{appearance:auto}
 .pcard small{white-space:nowrap}
+/* v58 找到時：周圍變暗、標記發光 */
+.pdim{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .45s;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(94,234,212,.20) 0,rgba(94,234,212,.10) 70px,rgba(8,24,22,.28) 130px,rgba(8,24,22,.62) 260px)}
+.pdim.on{opacity:1}
+.labels .mk.mkon{background:#0D9488;color:#fff;border-color:#CCFBF1;animation:mklit 1.4s ease-in-out infinite;z-index:2}
+.labels .mk.mkon::before{background:#CCFBF1}
+@keyframes mklit{0%,100%{box-shadow:0 0 0 3px rgba(94,234,212,.5),0 0 18px 6px rgba(94,234,212,.55)}50%{box-shadow:0 0 0 7px rgba(94,234,212,.35),0 0 34px 14px rgba(94,234,212,.75)}}
+@media(prefers-reduced-motion:reduce){.pdim{transition:none}.labels .mk.mkon{animation:none;box-shadow:0 0 0 4px rgba(94,234,212,.6)}}

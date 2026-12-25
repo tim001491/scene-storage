@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APPV='57';
+const APPV='58';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={scenes:[]};
 const okUrl=u=>typeof u==='string'&&(u.startsWith('idb:')||u.startsWith('data:image/'));
@@ -14,7 +14,8 @@ const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const HOME='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>';
 const C=window.claude;
 const SC=1.08,PULL=0.42;
-let cur=null,sel=null,edit=false,pend=null,armed=null,hist=[],flash=new Set(),opened=new Set(),animOpen=null,lastOut=[];
+let cur=null,sel=null,edit=false,pend=null,armed=null,hist=[],flash=new Set(),opened=new Set(),animOpen=null,litId=null,lastOut=[];
+const snd=(n,d)=>{if(window.FX)window.FX.play(n,d)};
 let art=null,artReady=false,timer=0,dirty=false,busy=false,assets=null,canData=true,photoTarget=null,note='';
 let dict=null,dTarget=null,dBtn=null,dBase='',listening=false;
 let IDX={},PAR={};
@@ -76,7 +77,7 @@ function goResult(r){
   else if(j===p.length-1){cur=p[j].id;sel=null}
   else{cur=p[j].id;sel=p[j+1].id}
   flash=new Set(p.map(n=>n.id));opened=new Set();
-  const k=sel&&IDX[sel];animOpen=k&&k.r&&okUrl(IDX[cur].photo)?sel:null;
+  const k=sel&&IDX[sel];animOpen=k&&k.r&&okUrl(IDX[cur].photo)?sel:null;litId=animOpen;snd('found',.12);
   edit=false;pend=null;armed=null;$('#q').blur();renderAll();
   requestAnimationFrame(()=>{const el=$('#crumb');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 }
@@ -148,8 +149,11 @@ function fitPop(id){const pop=q$('.pop',id),ph=$('#photo'),k=IDX[id];if(!pop||!p
 function setDrawerDom(id,open){['.cav','.dfront','.pop'].forEach(s=>{const el=q$(s,id);if(el)el.classList.toggle('open',open)});
   const sp=document.querySelector(`.spot[data-spot="${CSS.escape(id)}"]`),k=IDX[id];if(sp)sp.classList.toggle(k&&!isDr(k)?'popon':'isopen',open);
   const ph=$('#photo');if(ph)ph.classList.toggle('dopen',opened.size>0)}
-function openDrawer(id){[...opened].forEach(x=>{if(x!==id){opened.delete(x);setDrawerDom(x,false)}});opened.add(id);fitPop(id);setDrawerDom(id,true)}
-function closeDrawers(){[...opened].forEach(x=>{opened.delete(x);setDrawerDom(x,false)})}
+function openDrawer(id){if(litId!==id)unlit();if(!opened.has(id)&&IDX[id]&&isDr(IDX[id]))snd('open');[...opened].forEach(x=>{if(x!==id){opened.delete(x);setDrawerDom(x,false)}});opened.add(id);fitPop(id);setDrawerDom(id,true)}
+/* 找到東西：周圍變暗、那一格發光，關掉小視窗就恢復 */
+function unlit(){litId=null;const l=$('#lit');if(l)l.classList.add('off')}
+const litHTML=k=>`<div class="lit" id="lit"><i style="left:${k.r.x}%;top:${k.r.y}%;width:${k.r.w}%;height:${k.r.h}%"></i></div>`;
+function closeDrawers(){unlit();if([...opened].some(x=>IDX[x]&&isDr(IDX[x])))snd('close');[...opened].forEach(x=>{opened.delete(x);setDrawerDom(x,false)})}
 function toggleDrawer(id){if(opened.has(id))closeDrawers();else openDrawer(id);sel=id;markSel();renderPanels()}
 function markSel(){document.querySelectorAll('.spot').forEach(s=>s.classList.toggle('sel',s.dataset.spot===sel))}
 
@@ -165,7 +169,7 @@ function renderPhoto(){
   const pops=ed?[]:framed;
   [...opened].forEach(x=>{if(!pops.some(k=>k.id===x))opened.delete(x)});
   const parts=drs.map(k=>drawerParts(k,n.photo,t));
-  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}"><div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${pops.map(k=>popHTML(k,t)).join('')}</div></div>`;
+  pz.innerHTML=`<div class="photo ${ed?'editing':''} ${opened.size?'dopen':''}" id="photo" style="--img:url('${esc(PU(n.photo))}')"><img id="pimg" src="${esc(PU(n.photo))}" alt="${esc(n.name)}">${litId&&!ed&&litId===sel&&framed.some(k=>k.id===litId)?litHTML(IDX[litId]):''}<div class="dl">${parts.map(p=>p[0]).join('')}${parts.map(p=>p[1]).join('')}</div><div class="ov" id="ov">${framed.map(x=>spotHTML(x,t)).join('')}</div><div class="pl">${pops.map(k=>popHTML(k,t)).join('')}</div></div>`;
   const ph=$('#photo'),img=$('#pimg');photoRO.disconnect();photoRO.observe(ph);setPW(ph);
   const done=()=>{setPW(ph);sampleWood(n,img);opened.forEach(fitPop)};if(img.complete&&img.naturalWidth)done();else img.addEventListener('load',done,{once:true});
   bindPhoto();

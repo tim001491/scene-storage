@@ -414,3 +414,15 @@ body{background:
 .nm:focus-within .nmok{display:inline-flex;align-items:center}
 .nm:focus-within::after{display:none}
 .addtop{margin:4px 0 10px}
+/* ===== v58 音效開關＋找到時發光 ===== */
+.sndbtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.88);color:#0F766E;box-shadow:0 2px 8px rgba(40,30,10,.18);z-index:4}
+.sndbtn svg{width:22px;height:22px}.sndbtn[aria-pressed=false]{color:#7A8580}
+/* 找到的那一格亮著，周圍變暗；抽屜拉出來時疊在這層上面，所以抽屜也是亮的 */
+.lit{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;animation:litin .4s ease-out both;transition:opacity .3s}
+.lit.off{opacity:0;animation:none}
+.lit i{position:absolute;border-radius:6px;box-shadow:0 0 0 2px #5EEAD4,0 0 14px 5px rgba(94,234,212,.75),0 0 46px 16px rgba(45,212,191,.42),0 0 0 200vmax rgba(8,24,22,.5)}
+.lit i::after{content:'';position:absolute;inset:-3px;border-radius:8px;box-shadow:0 0 0 3px rgba(204,251,241,.95),0 0 34px 14px rgba(153,246,228,.7);opacity:0;animation:litpulse 1.5s ease-in-out 3}
+@keyframes litin{from{opacity:0}}
+@keyframes litpulse{45%{opacity:1}}
+.photo.dopen:has(.lit:not(.off)) img{filter:none}
+@media(prefers-reduced-motion:reduce){.lit,.lit i::after{animation:none}}
